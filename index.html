@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>あのドラマの舞台へ ― 草原とカスピ海の国々</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f4ef; --surface:#ffffff; --ink:#1f1f1f; --ink2:#5d5d5d; --line:#e2ded5;
+  --jp:#257de0; --mn:#f47230; --az:#00b894; --kz:#6a4ce2; --other:#8a8a8a;
+  --accent:#1b4f8c;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","Meiryo",sans-serif;background:var(--bg);color:var(--ink);line-height:1.7;font-size:16px}
+header{background:linear-gradient(120deg,#1b4f8c,#2f7a6d);color:#fff;padding:18px 16px 14px}
+header h1{margin:0;font-size:1.45rem;letter-spacing:.03em}
+header p{margin:4px 0 0;font-size:.92rem;opacity:.92}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1000;padding:0 8px}
+nav.tabs button{flex:0 0 auto;border:0;background:none;padding:12px 14px;font-size:1rem;font-weight:600;color:var(--ink2);border-bottom:3px solid transparent;cursor:pointer;font-family:inherit}
+nav.tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+main{max-width:1100px;margin:0 auto;padding:14px 12px 40px}
+section.tab{display:none} section.tab.on{display:block}
+h2{font-size:1.25rem;margin:8px 0 10px}
+h3{font-size:1.08rem;margin:18px 0 8px;padding-left:10px;border-left:5px solid var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.lead{color:var(--ink2);font-size:.95rem;margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:.92rem;cursor:pointer;font-family:inherit;color:var(--ink)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle;border:1px solid rgba(0,0,0,.15)}
+#map{height:58vh;min-height:360px;border-radius:10px;border:1px solid var(--line)}
+.leaflet-popup-content{font-size:14px;line-height:1.6;margin:12px 14px}
+.pop-title{font-weight:700;font-size:15px}
+.pop-area{color:var(--ink2);font-size:12.5px}
+.pop-scene{margin:6px 0}
+.badge{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:4px;border:1px solid #bbb;color:#444;background:#f3f3f3;margin-right:4px}
+.badge.sure{border-color:#2f7a6d;color:#1f5c51;background:#e6f3f0}
+a.gm{display:inline-block;margin-top:4px;font-weight:600;color:#1a5fb4;text-decoration:none}
+a.gm:hover{text-decoration:underline}
+.loclist{list-style:none;margin:0;padding:0}
+.loclist li{display:flex;gap:10px;align-items:flex-start;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.loclist li:hover{background:#faf8f3}
+.loclist .mk{flex:0 0 12px;height:12px;border-radius:50%;margin-top:7px;border:1px solid rgba(0,0,0,.2)}
+.loclist .nm{font-weight:600}
+.loclist .sub{font-size:.86rem;color:var(--ink2)}
+.loclist .gmx{margin-left:auto;flex:0 0 auto;font-size:.85rem;white-space:nowrap}
+.note{background:#fff8e6;border:1px solid #f0d9a0;border-radius:8px;padding:10px 12px;font-size:.92rem}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+table.data{border-collapse:collapse;width:100%;font-size:.95rem}
+table.data th,table.data td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+table.data th{width:30%;color:var(--ink2);font-weight:600;background:#faf9f6}
+.cmp-wrap{overflow-x:auto}
+table.cmp{border-collapse:collapse;min-width:640px;width:100%;font-size:.93rem;background:#fff}
+table.cmp th,table.cmp td{border:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+table.cmp thead th{background:#f3f1ec;position:sticky;top:0}
+table.cmp tbody th{background:#faf9f6;white-space:nowrap}
+.ctitle{display:flex;align-items:center;gap:12px;margin:4px 0 8px}
+.ctitle img{height:42px;border:1px solid #ddd;border-radius:3px}
+.ctitle h2{margin:0}
+.ctitle .en{color:var(--ink2);font-size:.9rem}
+ul.tight{margin:4px 0;padding-left:1.2em} ul.tight li{margin:3px 0}
+.spot{padding:8px 0;border-bottom:1px dashed var(--line)}
+.spot:last-child{border-bottom:0}
+.spot b{font-size:1rem}
+.wh{font-size:11px;background:#7a3e9d;color:#fff;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.food{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.food div{background:#faf8f3;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.93rem}
+.food b{display:block}
+.drama{background:#eef4fb;border:1px solid #c7dbf2;border-radius:8px;padding:10px 12px}
+.kw{display:inline-block;background:#eef6ee;border:1px solid #cfe3cf;border-radius:6px;padding:1px 8px;margin:2px 3px 2px 0;font-size:.9rem}
+/* charts */
+.chart{width:100%;height:auto;display:block}
+.chart text{font-family:inherit;fill:#5d5d5d;font-size:13px}
+.chart .grid{stroke:#ececec;stroke-width:1}
+.chart .axis{stroke:#bdbdbd;stroke-width:1}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--ink2);margin:2px 0 4px}
+.legend span i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.legend span i.ln{height:3px;border-radius:2px}
+.tip{position:fixed;pointer-events:none;background:#1f1f1f;color:#fff;font-size:12.5px;padding:5px 8px;border-radius:5px;z-index:3000;display:none;white-space:nowrap}
+details.tbl summary{cursor:pointer;color:#1a5fb4;font-size:.9rem;margin-top:4px}
+details.tbl table{font-size:.82rem;border-collapse:collapse;margin-top:6px}
+details.tbl td,details.tbl th{border:1px solid var(--line);padding:3px 6px;text-align:right}
+.bars .row{display:grid;grid-template-columns:136px 1fr;align-items:center;gap:8px;margin:5px 0;font-size:.92rem}
+.bars .track{position:relative;height:22px}
+.bars .bar{height:22px;border-radius:0 4px 4px 0;min-width:2px}
+.bars .val{position:absolute;top:1px;font-size:.85rem;color:var(--ink);white-space:nowrap}
+/* quiz */
+.qbox{max-width:720px}
+.qnum{color:var(--ink2);font-size:.9rem}
+.qtext{font-size:1.12rem;font-weight:700;margin:4px 0 12px}
+.opts{display:grid;gap:8px}
+.opts button{text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:1rem;cursor:pointer;font-family:inherit;color:var(--ink)}
+.opts button:hover:not([disabled]){background:#f6f8fc}
+.opts button.ok{background:#e6f3ea;border-color:#3d8f55}
+.opts button.ng{background:#fbeaea;border-color:#c75454}
+.expl{margin-top:12px;padding:10px 12px;border-radius:8px;background:#f4f6fa;display:none}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:1rem;cursor:pointer;font-family:inherit;margin-top:12px}
+footer{max-width:1100px;margin:0 auto;padding:0 12px 30px;font-size:.82rem;color:var(--ink2)}
+footer a{color:#1a5fb4}
+.cap-icon{background:#fff;border:2px solid #333;border-radius:3px;transform:rotate(45deg)}
+</style>
+</head>
+<body>
+<header>
+  <h1>あのドラマの舞台へ ― 草原とカスピ海の国々</h1>
+  <p>「とある有名ドラマ」のロケ地をたどりながら、モンゴル・カザフスタン・アゼルバイジャンの地理を学ぼう</p>
+</header>
+<nav class="tabs" id="tabs">
+  <button data-tab="map" class="on">ロケ地マップ</button>
+  <button data-tab="country">3か国を知る</button>
+  <button data-tab="compare">比べてみよう</button>
+  <button data-tab="quiz">クイズ</button>
+</nav>
+
+<main>
+<!-- ===== ロケ地マップ ===== -->
+<section class="tab on" id="tab-map">
+  <p class="lead">ピンを押すと、ドラマのどの場面で使われたか、Googleマップへのリンクが出ます。下の一覧からも選べます。</p>
+  <div class="chips" id="regionChips"></div>
+  <div class="chips" id="seasonChips"></div>
+  <div id="map" role="region" aria-label="ロケ地の地図"></div>
+  <div class="note" style="margin-top:10px">
+    <b>物語に出てくる国はどちらも架空の国です。</b>シーズン1の草原の国はモンゴルで撮影されました。設定では、モンゴル・カザフスタン・ロシアの国境が集まるあたりの土地を少しずつ「借りて」できた国になっています（地図の点線の円はそのおおよその場所）。シーズン2のカスピ海側の国はアゼルバイジャンで撮影されました。
+  </div>
+  <h3 id="listTitle">ロケ地一覧</h3>
+  <ul class="loclist" id="locList"></ul>
+</section>
+
+<!-- ===== 3か国を知る ===== -->
+<section class="tab" id="tab-country">
+  <div class="chips" id="countryChips"></div>
+  <div id="countryBody"></div>
+</section>
+
+<!-- ===== 比べてみよう ===== -->
+<section class="tab" id="tab-compare">
+  <p class="lead">3か国と日本を並べて比べてみましょう。グラフの数字は下の表と出典をもとにしています。</p>
+  <div class="grid2" id="cmpBars"></div>
+  <h3>一覧表</h3>
+  <div class="cmp-wrap"><table class="cmp" id="cmpTable"></table></div>
+  <h3>考えてみよう</h3>
+  <div class="card">
+    <ul class="tight">
+      <li>3か国とも「海」に面していません。カスピ海は海と呼ばれますが、世界最大の<b>湖</b>です。海とつながっていないと、貿易ではどんなことに困るでしょう？</li>
+      <li>モンゴルの人口密度は日本の約140分の1です。人が少なく土地が広い国では、どんな暮らし方（産業）が向いているでしょう？</li>
+      <li>カザフスタンとアゼルバイジャンは石油・天然ガスの国です。資源にたよる経済のよい点と心配な点は何でしょう？</li>
+      <li>3か国はどれも、昔ソ連と強いつながりがありました。文字や言葉にどんな影響が残っているでしょう？</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===== クイズ ===== -->
+<section class="tab" id="tab-quiz">
+  <div class="card qbox" id="quizBox"></div>
+</section>
+</main>
+
+<footer>
+  <p><b>出典・注意</b>：国のデータは外務省「各国・地域情勢 基礎データ」（モンゴル・カザフスタン・アゼルバイジャン）、IMF、各国統計局の数値をもとにしています。首都の気候はWikipedia掲載の1991〜2020年平年値、東京は気象庁の1991〜2020年平年値です。ロケ地は報道（プレジデント・オンライン、週刊女性PRIME、文春オンライン、阪急交通社の公式ツアー案内ほか）と、ロケ地まとめサイト（<a href="https://ciatr.jp/topics/339182" target="_blank" rel="noopener">ciatr</a>ほか）の情報をもとにしています。「まとめサイト」の印がある場所は、映像から特定・推測されたもので公式発表ではありません。地図上のピンの位置は目安です。ドラマの番組名・画像は使っていません。</p>
+  <p>地図：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>　国旗画像：flagcdn.com</p>
+</footer>
+<div class="tip" id="tip"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* ================= データ：ロケ地 ================= */
+// r: jp=日本 mn=モンゴル az=アゼルバイジャン th=タイ cy=キプロス
+// s: シーズン（1/2/12=両方）, c: 1=公式・報道で確認 0=まとめサイト
+const LOCS = [
+ // --- モンゴル（シーズン1） ---
+ {r:"mn",s:1,c:1,n:"スフバートル広場（チンギス・ハーン広場）",a:"ウランバートル",ll:[47.9189,106.9176],sc:"架空の国の首都の場面で何度も登場。チンギス・ハーンの像がある国の中心広場。",q:"Sukhbaatar Square Ulaanbaatar"},
+ {r:"mn",s:1,c:0,n:"セントラルタワー",a:"ウランバートル",ll:[47.9178,106.9196],sc:"第1話：主人公が交渉に訪れた会社のビル。",q:"Central Tower Ulaanbaatar"},
+ {r:"mn",s:1,c:0,n:"国立ドラマ劇場",a:"ウランバートル",ll:[47.9152,106.9228],sc:"第1話：架空の国の空港の建物として使われた。",q:"National Academic Drama Theatre Ulaanbaatar"},
+ {r:"mn",s:1,c:0,n:"チンギスハーンホテル",a:"ウランバートル",ll:[47.9168,106.9372],sc:"第5話：監視していた人物が泊まっていたホテル。",q:"Chinggis Khaan Hotel Ulaanbaatar"},
+ {r:"mn",s:1,c:1,n:"チンギス・ハーン国際空港",a:"ウランバートル郊外",ll:[47.6469,106.8197],sc:"第3話：主人公たちが到着した空港。2021年開港、日本の円借款で建設。",q:"Chinggis Khaan International Airport"},
+ {r:"mn",s:1,c:0,n:"ボヤント・オハー空港（旧国際空港）",a:"ウランバートル",ll:[47.8431,106.7664],sc:"第7話：主人公と公安の刑事が到着した空港。",q:"Buyant-Ukhaa International Airport"},
+ {r:"mn",s:1,c:0,n:"ナライハ（カルチャーセンター）",a:"ウランバートル市ナライハ区",ll:[47.7712,107.2557],sc:"第6話：爆破テロの現場。",q:"Nalaikh Ulaanbaatar"},
+ {r:"mn",s:1,c:0,n:"ナライハ炭鉱跡",a:"ウランバートル市ナライハ区",ll:[47.748,107.285],sc:"第7話：主人公が敵の組織と向き合った場所。",q:"Nalaikh coal mine"},
+ {r:"mn",s:1,c:0,n:"ツァガーン・スヴァルガ",a:"ドンドゴビ県",ll:[44.585,105.776],sc:"第1話：主人公がスマホを空にかざした岩山。地層がしま模様に見える崖。",q:"Tsagaan Suvarga Mongolia"},
+ {r:"mn",s:1,c:0,n:"バヤンザグ（炎の崖）",a:"ウムヌゴビ県",ll:[44.138,103.728],sc:"第2話：少女の治療をした洞窟のある岩場。恐竜の化石が多く見つかる場所。",q:"Bayanzag Flaming Cliffs"},
+ {r:"mn",s:1,c:1,n:"ホンゴル砂丘",a:"ウムヌゴビ県（ゴビ砂漠）",ll:[43.78,102.30],sc:"砂漠を越えて逃げる場面など。長さ約100kmの大砂丘。",q:"Khongoryn Els"},
+ {r:"mn",s:1,c:1,n:"ダルハン周辺の砂丘",a:"ダルハン・オール県",ll:[49.47,105.96],sc:"砂漠の場面の大規模ロケ地として報道。ロシア国境に近い都市。",q:"Darkhan Mongolia"},
+
+ // --- アゼルバイジャン（シーズン2） ---
+ {r:"az",s:2,c:1,n:"バクー旧市街（イチェリ・シェヘル）",a:"バクー",ll:[40.3660,49.8352],sc:"撮影の拠点となった城壁の旧市街。告知映像にも登場。世界遺産。",q:"Icherisheher Baku"},
+ {r:"az",s:2,c:1,n:"シルヴァンシャー宮殿",a:"バクー旧市街",ll:[40.3664,49.8334],sc:"第13話：エルサレム（イスラエル）とされた場面。",q:"Palace of the Shirvanshahs Baku"},
+ {r:"az",s:2,c:0,n:"ヘイダル・アリエフ国際空港",a:"バクー",ll:[40.4675,50.0467],sc:"第11話：キプロスの空港の中の場面。",q:"Heydar Aliyev International Airport"},
+ {r:"az",s:2,c:0,n:"海辺のレストラン（ブハラ・ブルヴァル）",a:"バクー（海岸通り）",ll:[40.3640,49.8455],sc:"第12話：主人公たちが食事した海の上のレストラン。",q:"Buxara Bulvar Baku"},
+ {r:"az",s:2,c:0,n:"フレイム・タワーズ",a:"バクー",ll:[40.3594,49.8261],sc:"第18話：架空の国の首都の高層ビル3棟。炎の形をしたバクーの名所。",q:"Flame Towers Baku"},
+ {r:"az",s:2,c:0,n:"バクー・メディア・センター",a:"バクー（位置はおおよそ）",ll:[40.3790,49.8400],sc:"第15・16話：敵の企業の赤い巨大な彫刻、メッセージが映ったビル。",q:"Baku Media Center"},
+ {r:"az",s:2,c:0,n:"ラマナ城",a:"バクー市ラマナ村",ll:[40.4437,49.9782],sc:"告知映像に登場した石造りの塔。",q:"Ramana Castle Baku"},
+ {r:"az",s:2,c:1,n:"バクー地下鉄",a:"バクー",ll:[40.3800,49.8490],sc:"公式ツアーでロケ地として紹介。旧ソ連時代の重厚な駅。",q:"Baku Metro"},
+ {r:"az",s:2,c:0,n:"アゼルバイジャン火力発電所",a:"ミンゲチェヴィル",ll:[40.773,47.054],sc:"第14話：敵の企業の建物の外観。",q:"Azerbaijan Thermal Power Plant Mingachevir"},
+ {r:"az",s:2,c:0,n:"ガバラ国際空港",a:"ガバラ",ll:[40.8267,47.7125],sc:"第18・21話：架空の国の空港。主人公たちがここから脱出。",q:"Gabala International Airport"},
+ {r:"az",s:2,c:1,n:"シェキのキャラバンサライ（隊商宿）",a:"シェキ",ll:[41.2009,47.1937],sc:"第16・20話：架空の国の「城」。奪還作戦の舞台。告知映像にも登場。今も泊まれる世界遺産。",q:"Caravanserai Sheki"},
+ {r:"az",s:2,c:0,n:"シェキ城塞（ハーンの宮殿）",a:"シェキ",ll:[41.2050,47.1985],sc:"第20話：車が入っていった宮殿跡。",q:"Sheki Khan Palace"},
+ {r:"az",s:2,c:0,n:"シェキのジュマ・モスク",a:"シェキ（位置はおおよそ）",ll:[41.1968,47.1708],sc:"第15話：見張りがいた塔（ミナレット）。",q:"Juma Mosque Sheki"},
+ {r:"az",s:2,c:1,n:"シャマヒのジュマ・モスク",a:"シャマヒ",ll:[40.6303,48.6416],sc:"第19・21話：情報屋の屋敷の中、検問所の通り。743年創建のアゼルバイジャン最古のモスク。",q:"Juma Mosque Shamakhi"},
+
+ // --- タイ（シーズン2） ---
+ {r:"th",s:2,c:0,n:"マンダリン・オリエンタル・バンコク",a:"バンコク",ll:[13.7236,100.5145],sc:"第12話：主人公が逃げ出した川沿いのレストラン。",q:"Mandarin Oriental Bangkok"},
+ {r:"th",s:2,c:0,n:"ザ・サイアム（ホテル）",a:"バンコク",ll:[13.7843,100.5043],sc:"第12話：主人公たちが泊まったホテル。",q:"The Siam Hotel Bangkok"},
+ {r:"th",s:2,c:0,n:"ヤワラート（中華街）",a:"バンコク",ll:[13.7398,100.5094],sc:"第16話：北京の場面として撮影。",q:"Yaowarat Bangkok"},
+ {r:"th",s:2,c:0,n:"バンサライ桟橋",a:"チョンブリー県（パタヤ近く）",ll:[12.758,100.903],sc:"第12話：主人公たちが船に乗った桟橋。",q:"Bang Saray Pier"},
+
+ // --- キプロス（シーズン2） ---
+ {r:"cy",s:2,c:0,n:"ラルナカ国際空港",a:"キプロス・ラルナカ",ll:[34.8751,33.6249],sc:"第11話：キプロスの空港の外観。",q:"Larnaca International Airport"},
+
+ // --- 日本 ---
+ {r:"jp",s:12,c:0,n:"神田明神",a:"東京都千代田区",ll:[35.7020,139.7679],sc:"S1第3話：主人公が参拝する神社。S2第23話：仲間が主人公を待った門。",q:"神田明神"},
+ {r:"jp",s:12,c:0,n:"布多天神社",a:"東京都調布市",ll:[35.6545,139.5437],sc:"S1第5話・S2第17話：秘密組織の合図（赤い饅頭）が置かれる神社。",q:"布多天神社"},
+ {r:"jp",s:12,c:0,n:"深大寺",a:"東京都調布市",ll:[35.6706,139.5585],sc:"S1第5話・S2第17話：秘密組織の司令と会う門前の茶屋。",q:"深大寺"},
+ {r:"jp",s:1,c:0,n:"丸紅東京本社",a:"東京都千代田区",ll:[35.6911,139.7577],sc:"S1：主人公が勤める商社のビル。",q:"丸紅 東京本社"},
+ {r:"jp",s:2,c:0,n:"日本橋三越本店",a:"東京都中央区",ll:[35.6858,139.7730],sc:"S2第11話：主人公と刑事が話したアトリウム。",q:"日本橋三越本店"},
+ {r:"jp",s:12,c:0,n:"ホテルニューオータニ",a:"東京都千代田区",ll:[35.6801,139.7341],sc:"S1第10話：政治家の一家が避難した客室。S2第11話にも登場。",q:"ホテルニューオータニ東京"},
+ {r:"jp",s:1,c:0,n:"多摩川台公園",a:"東京都大田区",ll:[35.5871,139.6727],sc:"S1第10話：政治家の家が建つ高台。",q:"多摩川台公園"},
+ {r:"jp",s:2,c:0,n:"赤坂氷川神社",a:"東京都港区",ll:[35.6697,139.7365],sc:"S2第14話：仲間がトラックを降りた場所。",q:"赤坂氷川神社"},
+ {r:"jp",s:1,c:0,n:"千葉大学医学部附属病院",a:"千葉県千葉市",ll:[35.6010,140.1375],sc:"S1第3話：医師のヒロインが勤める病院。",q:"千葉大学医学部附属病院"},
+ {r:"jp",s:1,c:0,n:"横浜中華街",a:"神奈川県横浜市",ll:[35.4428,139.6466],sc:"S1第5話：主人公たちが食事した中華料理店。",q:"横浜中華街 状元樓"},
+ {r:"jp",s:1,c:0,n:"牛久シャトー",a:"茨城県牛久市",ll:[35.9748,140.1396],sc:"S1第8話：主人公が適性試験を受けた部屋。",q:"牛久シャトー"},
+ {r:"jp",s:1,c:0,n:"群馬県庁昭和庁舎",a:"群馬県前橋市",ll:[36.3907,139.0608],sc:"S1第5話：映像の復元を頼んだ軍の施設。",q:"群馬県庁昭和庁舎"},
+ {r:"jp",s:2,c:0,n:"ロックハート城",a:"群馬県高山村",ll:[36.6130,138.9950],sc:"S2第18話：刑事たちが訪れた城。",q:"ロックハート城"},
+ {r:"jp",s:2,c:1,n:"行田市総合公園",a:"埼玉県行田市",ll:[36.1330,139.4560],sc:"S2第15話：主人公の父の葬儀。エキストラ約4000人の大ロケ。",q:"行田市総合公園"},
+ {r:"jp",s:2,c:0,n:"大谷資料館（大谷石地下採掘場跡）",a:"栃木県宇都宮市",ll:[36.6017,139.8252],sc:"S2第15・23話：秘密組織の地下施設。",q:"大谷資料館"},
+ {r:"jp",s:1,c:0,n:"愛知県庁本庁舎",a:"愛知県名古屋市",ll:[35.1803,136.9065],sc:"S1第2話：架空の国にある日本大使館の部屋。",q:"愛知県庁本庁舎"},
+ {r:"jp",s:12,c:0,n:"豊橋駅周辺",a:"愛知県豊橋市",ll:[34.7630,137.3820],sc:"S1第4・6話：尾行の場面。S2第11話では豊橋市民病院も登場。",q:"豊橋駅"},
+ {r:"jp",s:2,c:1,n:"岩村城下町",a:"岐阜県恵那市",ll:[35.3644,137.4452],sc:"S2第11話：車が走った城下町。",q:"岩村城下町"},
+ {r:"jp",s:2,c:0,n:"岐阜県庁",a:"岐阜県岐阜市",ll:[35.3912,136.7224],sc:"S2第12・14・16話：海外の屋敷や北京の大使館の部屋などに化けた庁舎。",q:"岐阜県庁"},
+ {r:"jp",s:2,c:0,n:"セラミックパークMINO",a:"岐阜県多治見市",ll:[35.3470,137.1490],sc:"S2第14話：敵の組織の拠点の入口。",q:"セラミックパークMINO"},
+ {r:"jp",s:2,c:0,n:"米子鬼太郎空港",a:"鳥取県境港市",ll:[35.4922,133.2364],sc:"S2第12話：浜松空港の出国審査場として。",q:"米子鬼太郎空港"},
+ {r:"jp",s:2,c:0,n:"鳥取砂丘コナン空港",a:"鳥取県鳥取市",ll:[35.5300,134.1667],sc:"S2第12話：茨城空港の出国審査場として。",q:"鳥取砂丘コナン空港"},
+ {r:"jp",s:2,c:0,n:"境水道大橋・境港",a:"鳥取県境港市",ll:[35.5440,133.2420],sc:"S2第14・18話：警察車両が渡った橋、主人公たちが出港した港。",q:"境水道大橋"},
+ {r:"jp",s:12,c:1,n:"出雲大社",a:"島根県出雲市",ll:[35.4019,132.6855],sc:"S1第9話：主人公の両親の結婚式。S2第23話：みんなで記念写真。",q:"出雲大社"},
+ {r:"jp",s:2,c:0,n:"出雲日御碕灯台",a:"島根県出雲市",ll:[35.4335,132.6302],sc:"S2第12話：主人公が話をした灯台前の岩場。",q:"出雲日御碕灯台"},
+ {r:"jp",s:2,c:0,n:"一畑薬師",a:"島根県出雲市",ll:[35.4560,132.8860],sc:"S2第11話：会社員が集められた料亭の部屋。",q:"一畑薬師"},
+ {r:"jp",s:12,c:1,n:"櫻井家住宅",a:"島根県奥出雲町",ll:[35.1650,133.0180],sc:"S1第5話：主人公の実家。S2第22話：家族が療養した家。",q:"櫻井家住宅 奥出雲"},
+ {r:"jp",s:1,c:0,n:"鬼の舌震",a:"島根県奥出雲町",ll:[35.2160,133.0000],sc:"S1第9話：若いころの主人公の父が本を読んだ河原。",q:"鬼の舌震"},
+ {r:"jp",s:2,c:0,n:"田部家土蔵群",a:"島根県雲南市",ll:[35.1810,132.8900],sc:"S2第14話：仲間が隠れていた土蔵。",q:"田部家土蔵群"}
+];
+const REG = {
+  all:{label:"全部",color:null},
+  jp:{label:"日本",color:"var(--jp)",hex:"#257de0",b:[[34.6,132.5],[36.8,140.3]]},
+  mn:{label:"モンゴル",color:"var(--mn)",hex:"#f47230",b:[[43.5,101.8],[49.6,107.6]]},
+  az:{label:"アゼルバイジャン",color:"var(--az)",hex:"#00b894",b:[[40.2,46.9],[41.3,50.2]]},
+  th:{label:"タイ",color:"var(--other)",hex:"#8a8a8a",b:[[12.6,100.4],[13.9,101.0]]},
+  cy:{label:"キプロス",color:"var(--other)",hex:"#8a8a8a",b:[[34.6,32.2],[35.6,34.5]]},
+  three:{label:"3か国の位置",color:null,b:[[37,44],[56,120]]}
+};
+
+/* ================= データ：国 ================= */
+const TOKYO = {t:[5.4,6.1,9.4,14.3,18.8,21.9,25.7,26.9,23.3,18.0,12.5,7.7], p:[59.7,56.5,116.0,133.7,139.7,167.8,156.2,154.7,224.9,234.8,96.3,57.9]};
+const C = {
+ mn:{
+  name:"モンゴル", en:"Mongolia", flag:"mn", color:"#f47230",
+  basic:[
+   ["正式名称","モンゴル国"],
+   ["首都","ウランバートル（人口 約177万人＝国民の約半分、2024年）"],
+   ["面積","156万4,100km²（日本の約4倍）"],
+   ["人口","約354万人（2024年）"],
+   ["人口密度","約2.3人/km²（独立国で世界一低い）"],
+   ["民族","モンゴル人 約95%、カザフ人など"],
+   ["言語","モンゴル語（国家公用語）、カザフ語"],
+   ["文字","キリル文字（1940年代から）。伝統的な縦書きの「モンゴル文字」も復活しつつある"],
+   ["宗教","モンゴル仏教（チベット仏教）など"],
+   ["通貨","トグログ（MNT）"],
+   ["日本との時差","−1時間（日本が正午のとき、ウランバートルは午前11時）"],
+   ["政治","共和制（大統領制と議院内閣制の併用）"]
+  ],
+  geo:[
+   "ロシアと中国だけに囲まれた<b>内陸国</b>。海に出るには必ずどちらかの国を通る。",
+   "国土の平均標高は約1,580m。国全体が高原の国。首都ウランバートルも標高約1,350m。",
+   "北部は森林（タイガ）と山地、中部〜東部は大草原（ステップ）、南部は<b>ゴビ砂漠</b>。ゴビは砂よりも岩や草まじりの「礫砂漠」が多い。",
+   "雨は夏（6〜8月）に集中し、冬は雪も少なく乾燥して極寒。ウランバートルは「世界一寒い首都」といわれる（年平均気温 約0℃）。"
+  ],
+  climate:{city:"ウランバートル", kp:"乾燥帯（ステップ気候）BSk", elev:"標高 約1,350m", t:[-21.3,-16.2,-6.7,3.0,10.2,16.6,19.0,16.6,10.0,0.9,-10.6,-19.0], p:[2.1,2.8,4.6,8.4,21.7,47.2,74.5,65.4,27.9,8.6,6.3,3.5]},
+  keywords:["内陸国","高原","ステップ","ゴビ砂漠","遊牧","ゲル","5畜（羊・山羊・牛・馬・ラクダ）","鉱産資源"],
+  economy:[
+   ["主な産業","鉱業（石炭・銅・金・蛍石）、牧畜業、流通業"],
+   ["主な輸出品","石炭、銅精鉱、<b>蛍石（フローライト）</b>、カシミア・羊毛など。輸出先の大部分は中国"],
+   ["GDP","約203億ドル（2025年）"],
+   ["1人あたりGDP","6,898ドル（2024年）※日本は約3.6万ドル"],
+   ["暮らしの特色","人口よりはるかに多い家畜を飼う遊牧が伝統。今は国民の約半分が首都に住み、都市への人口集中が課題"]
+  ],
+  spots:[
+   ["スフバートル広場","ウランバートルの中心。国会議事堂とチンギス・ハーン像。","Sukhbaatar Square Ulaanbaatar",0],
+   ["ガンダン寺","モンゴル仏教の中心となる大寺院。巨大な観音像がある。","Gandantegchinlen Monastery",0],
+   ["チンギス・ハーン騎馬像","草原に立つ高さ約40mのステンレス製の像。","Genghis Khan Equestrian Statue",0],
+   ["テレルジ国立公園","首都から車で約1〜2時間。奇岩と草原、ゲルに泊まれる。","Gorkhi-Terelj National Park",0],
+   ["ゴビ砂漠（ホンゴル砂丘・バヤンザグ）","大砂丘と、恐竜化石で有名な赤い崖。","Khongoryn Els",0],
+   ["オルホン渓谷","遊牧の文化と古代の都カラコルムの跡が残る。","Orkhon Valley",1],
+   ["フブスグル湖","北部の澄んだ大きな湖。「モンゴルの青い真珠」。","Khuvsgul Lake",0]
+  ],
+  food:[
+   ["ボーズ","羊肉などの蒸しギョーザ。旧正月（ツァガーン・サル）に大量に作る。"],
+   ["ホーショール","肉を包んで揚げたパイ。夏祭りナーダムの定番。"],
+   ["ホルホグ","焼いた石といっしょに羊肉を蒸し焼きにするごちそう。"],
+   ["スーテーツァイ","塩味のミルクティー。毎日飲む家庭の味。"],
+   ["アイラグ（馬乳酒）","馬の乳を発酵させた飲み物。夏の草原の味。"]
+  ],
+  japan:[
+   "1972年に外交関係を結ぶ。モンゴルは日本を「第三の隣国」として重視している。",
+   "13世紀：モンゴル帝国（元）が日本に攻めてきた<b>元寇</b>（1274年・1281年）。",
+   "大相撲：モンゴル出身の横綱がたくさん誕生（朝青龍、白鵬、日馬富士、鶴竜、照ノ富士、豊昇龍など）。",
+   "日本はODA（政府開発援助）で長く支援。新しい「チンギス・ハーン国際空港」も日本の円借款で建設された。",
+   "第二次世界大戦後、多くの日本人がモンゴルに抑留され、建物づくりなどで働かされた歴史もある。",
+   "日本に住むモンゴル人は約2万1千人（2025年）。"
+  ],
+  travel:[
+   ["日本からの行き方","<b>直行便あり</b>：成田・関西 → ウランバートル（MIATモンゴル航空）約5時間30分"],
+   ["ビザ","30日以内の観光なら不要（2026年現在）"],
+   ["おすすめの季節","6〜8月。7月11日ごろからの夏祭り「ナーダム」（競馬・相撲・弓）が見どころ"],
+   ["注意","冬は−30℃以下になることも。草原では日中と夜の気温差が大きい"]
+  ],
+  drama:"シーズン1の舞台「草原の架空の国」はモンゴルで約2か月半かけて撮影されました。物語の重要な鉱物「フローライト」は日本語で<b>蛍石</b>。実際にモンゴルの主要な輸出品の一つです。"
+ },
+ kz:{
+  name:"カザフスタン", en:"Kazakhstan", flag:"kz", color:"#6a4ce2",
+  basic:[
+   ["正式名称","カザフスタン共和国"],
+   ["首都","アスタナ（1997年にアルマトイから遷都）"],
+   ["面積","272万4,900km²（日本の約7倍、世界第9位）"],
+   ["人口","約2,080万人（2025年）"],
+   ["人口密度","約7.6人/km²"],
+   ["民族","カザフ系 71.3%、ロシア系 14.6%、ウズベク系 3.3% など（2025年）"],
+   ["言語","カザフ語（国語）、ロシア語（公用語）"],
+   ["文字","キリル文字。ラテン文字（アルファベット）への切りかえを進めている"],
+   ["宗教","イスラム教 69.2%、キリスト教（ロシア正教など）17.2%（2021年）"],
+   ["通貨","テンゲ（KZT）"],
+   ["日本との時差","−4時間（2024年3月から全国1つの時間帯に統一）"],
+   ["政治","共和制（大統領制）"]
+  ],
+  geo:[
+   "<b>世界最大の内陸国</b>。北はロシア、東は中国、南はキルギス・ウズベキスタン・トルクメニスタンと接する。",
+   "国土の大部分は砂漠とステップ（草原）。南東部には天山山脈がそびえ、最高峰ハン・テングリ山は約7,000m。",
+   "西は世界最大の湖<b>カスピ海</b>に面する。カスピ海沿岸には海面より132m低い土地もある。",
+   "南西部の<b>アラル海</b>は、ソ連時代に流れこむ川の水を綿花畑の灌漑に使ったため大きく縮小した（環境問題の代表例）。",
+   "北部は肥えた土の小麦地帯。ウラル川より西の一部はヨーロッパに入るとされる。"
+  ],
+  climate:{city:"アスタナ", kp:"冷帯（亜寒帯）湿潤気候 Dfb", elev:"標高 約350m", t:[-14.5,-13.6,-6.0,6.5,14.5,19.6,20.6,19.1,12.6,5.0,-5.2,-12.0], p:[17.8,16.7,20.0,21.7,33.4,40.0,55.8,31.3,20.8,26.0,29.0,24.8]},
+  keywords:["世界最大の内陸国","ステップ","天山山脈","カスピ海","アラル海の縮小","小麦","石油","ウラン","遷都"],
+  economy:[
+   ["主な産業","石油・天然ガス、鉱業、農業（小麦）、金属"],
+   ["主な輸出品","原油などの鉱物燃料、金属。ウランの生産量は世界一"],
+   ["GDP","約3,000億ドル（2025年、IMF）"],
+   ["1人あたりGDP","14,723ドル（2025年、IMF）※3か国の中でいちばん高い"],
+   ["暮らしの特色","石油収入で首都アスタナに未来的な建物が並ぶ。遊牧の伝統（ユルト、鷹狩り、馬）も残る"]
+  ],
+  spots:[
+   ["アスタナのバイテレク塔","高さ97mの展望塔。「生命の木と金の卵」の伝説がモチーフ。","Baiterek Tower Astana",0],
+   ["ハーン・シャティール","遊牧民のテントの形をした巨大なショッピングセンター。","Khan Shatyr Astana",0],
+   ["アルマトイ","最大の都市。木造のゼンコフ聖堂、グリーンバザール、山の上のコクトベ。","Almaty",0],
+   ["ビッグ・アルマトイ湖","天山山脈の標高約2,500mにあるエメラルド色の湖。","Big Almaty Lake",0],
+   ["チャリン峡谷","「中央アジアのグランドキャニオン」と呼ばれる赤い峡谷。","Charyn Canyon",0],
+   ["ホジャ・アフメド・ヤサウィ廟","南部トルキスタン市の青いドームの霊廟。","Mausoleum of Khoja Ahmed Yasawi",1],
+   ["タムガリの岩絵","青銅器時代からの約5,000点の岩絵。","Tamgaly Petroglyphs",1],
+   ["バイコヌール宇宙基地","ガガーリンが宇宙へ旅立った基地（ロシアが借りて使用）。","Baikonur Cosmodrome",0]
+  ],
+  food:[
+   ["ベシュバルマク","ゆでた肉と平たい麺の料理。「5本の指」という意味で、手で食べたことから。"],
+   ["バウルサク","ふわふわの揚げパン。お祝いの席に欠かせない。"],
+   ["クムス（馬乳酒）","馬の乳を発酵させた飲み物。"],
+   ["カズ","馬肉のソーセージ。"],
+   ["リンゴ","アルマトイ周辺はリンゴの原産地とされ、野生のリンゴの森がある。"]
+  ],
+  japan:[
+   "1992年に外交関係を結ぶ。2006年に小泉首相が日本の首相として初めて訪問。",
+   "首都アスタナの都市計画（基本設計）は日本の建築家<b>黒川紀章</b>が担当した。",
+   "ウランなどの資源で日本とつながりが深い。",
+   "ソ連時代のセミパラチンスク核実験場の周辺の人々の健康調査などに、広島の医師たちが協力してきた。",
+   "第二次世界大戦後、多くの日本人がカザフスタンにも抑留され、建設工事などで働かされた。",
+   "<b>2026年12月1日、エアアスタナの成田〜アルマトイ線が就航</b>。日本との初めての定期直行便。"
+  ],
+  travel:[
+   ["日本からの行き方","<b>直行便あり</b>（2026年12月〜）：成田 → アルマトイ 週2便、約9時間30分（帰りは約7時間30分）"],
+   ["ビザ","30日以内なら不要。電子渡航認証（QazETA）は試験運用中で、取得は推奨（2026年現在）"],
+   ["おすすめの季節","5〜9月。冬のアスタナは−30℃近くまで下がることも"],
+   ["注意","国土が広く、アスタナとアルマトイの間は飛行機で約1時間30分"]
+  ],
+  drama:"カザフスタンはロケ地ではありません。しかし、シーズン1の草原の架空の国は、モンゴル・<b>カザフスタン</b>・ロシアの国境付近の土地を少しずつ「借りて」できた国という設定です。実際のモンゴルとカザフスタンは国境を接していません（間に約40kmのすき間があります）。"
+ },
+ az:{
+  name:"アゼルバイジャン", en:"Azerbaijan", flag:"az", color:"#00b894",
+  basic:[
+   ["正式名称","アゼルバイジャン共和国"],
+   ["首都","バクー（海面より約28m低い。世界でいちばん低い首都）"],
+   ["面積","8万6,600km²（日本の約4分の1。北海道とほぼ同じ）"],
+   ["人口","約1,050万人（2024年）"],
+   ["人口密度","約121人/km²"],
+   ["民族","アゼルバイジャン系 91.6% など"],
+   ["言語","アゼルバイジャン語（テュルク系。トルコ語にとても近い）"],
+   ["文字","ラテン文字（1991年の独立後にキリル文字から切りかえ）"],
+   ["宗教","イスラム教（主にシーア派）。宗教と政治を分ける世俗国家"],
+   ["通貨","マナト（AZN）"],
+   ["日本との時差","−5時間"],
+   ["政治","共和制（大統領制）"]
+  ],
+  geo:[
+   "ヨーロッパとアジアの境目、<b>コーカサス地方</b>の南東部にある。東はカスピ海、北はロシア、北西はジョージア、西はアルメニア、南はイラン。",
+   "西側に<b>飛び地</b>のナヒチェヴァン自治共和国があり、トルコとも少しだけ接している。",
+   "北に大コーカサス山脈、中央にクラ川の低地、カスピ海に突き出たアブシェロン半島に首都バクーがある。",
+   "地下から天然ガスがわき、「<b>火の国</b>」と呼ばれる。燃え続ける山（ヤナルダグ）や、泥を噴き出す<b>泥火山</b>が多い。",
+   "19世紀からの石油の産地。1900年ごろには世界の石油の約半分がバクー周辺で採れたといわれる。カスピ海の海上油田は世界初の本格的な沖合油田。"
+  ],
+  climate:{city:"バクー", kp:"乾燥帯（ステップ気候）BSk", elev:"海面下 約28m", t:[4.8,4.7,7.3,11.9,18.0,23.2,26.1,26.5,22.0,16.7,10.9,6.6], p:[32.4,30.3,18.4,16.6,15.1,9.3,3.9,8.2,28.5,32.5,44.3,34.6]},
+  keywords:["コーカサス地方","カスピ海","石油・天然ガス","パイプライン","飛び地","泥火山","シルクロード"],
+  economy:[
+   ["主な産業","石油・天然ガス、石油製品"],
+   ["主な輸出品","原油・石油製品、天然ガス（輸出の大部分）、金、ナッツ、綿など。輸出先はイタリア・トルコなど"],
+   ["GDP","約764億ドル（2025年、IMF）"],
+   ["1人あたりGDP","7,365ドル（2025年、IMF）"],
+   ["資源の運び方","BTCパイプラインで、ジョージア・トルコを通って地中海まで石油を運ぶ（ロシアを通らないルート）"]
+  ],
+  spots:[
+   ["バクー旧市街（城壁都市）","城壁に囲まれた旧市街。乙女の塔とシルヴァンシャー宮殿。","Icherisheher Baku",1],
+   ["ゴブスタン","石器時代の岩絵がたくさん残る。近くに泥火山も。","Gobustan National Park",1],
+   ["ヤナルダグ（燃える山）","地下の天然ガスが燃え続ける丘。","Yanar Dag",0],
+   ["ヘイダル・アリエフ・センター","曲線だけでできた白い建物（建築家ザハ・ハディド）。","Heydar Aliyev Center",0],
+   ["フレイム・タワーズ","炎の形の3本の高層ビル。夜は全面が炎のように光る。","Flame Towers Baku",0],
+   ["シェキ（ハーンの宮殿・キャラバンサライ）","シルクロードの宿場町。くぎを使わず色ガラスを組んだ窓が美しい。","Sheki Khan Palace",1],
+   ["シャマヒのジュマ・モスク","743年創建とされる国内最古のモスク。","Juma Mosque Shamakhi",0]
+  ],
+  food:[
+   ["プロフ","サフランで色づけたピラフ。生地で包んで焼く「シャー・プロフ」はごちそう。"],
+   ["ドルマ","ブドウの葉などで肉と米を包んだ料理。"],
+   ["ピティ","シェキ名物。羊肉とひよこ豆を小さな壺で煮込んだスープ。"],
+   ["ケバブ","ひき肉や羊肉の串焼き。"],
+   ["紅茶","くびれたグラス（アルムドゥ）で、ジャムや砂糖と一緒に飲む。"]
+  ],
+  japan:[
+   "1992年に外交関係を結ぶ。2000年に日本大使館、2005年に在日アゼルバイジャン大使館が開設。",
+   "カスピ海のACG油田に日本企業が約13%、石油を運ぶBTCパイプラインに約6%出資している。",
+   "2025年の大阪・関西万博にパビリオンを出展。",
+   "日本人旅行者は2026年7月から1年間、ビザなしで入国できる特別措置が始まった（1回30日まで、3回まで）。",
+   "日本に好意的な人が多く、ドラマの監督も「超親日国」と紹介した。"
+  ],
+  travel:[
+   ["日本からの行き方","<b>直行便なし</b>。イスタンブール、ドーハ、ドバイなどで乗りかえ。約14〜18時間"],
+   ["ビザ","2026年7月〜2027年7月はビザ免除の特別措置（最新情報は大使館で確認）"],
+   ["おすすめの季節","春（4〜6月）と秋（9〜10月）"],
+   ["注意","アルメニアとの国境地帯には外務省の退避勧告（レベル4）が出ている"]
+  ],
+  drama:"シーズン2の舞台「カスピ海側の架空の国」はアゼルバイジャンで約2か月かけて撮影されました。シェキのキャラバンサライが物語の「城」に、バクー旧市街のシルヴァンシャー宮殿がエルサレムの場面になっています。"
+ }
+};
+const JP = {name:"日本",color:"#257de0",area:377975,pop:12300,dens:325,gdppc:36000};
+
+/* ================= タブ ================= */
+const tabs = document.querySelectorAll('#tabs button');
+tabs.forEach(b=>b.addEventListener('click',()=>{
+  tabs.forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+b.dataset.tab));
+  if(b.dataset.tab==='map' && map) setTimeout(()=>map.invalidateSize(),50);
+  window.scrollTo({top:0});
+}));
+
+/* ================= 地図 ================= */
+const gmURL = q => "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
+let map, markers=[], region='all', season='all';
+function colorOf(r){return REG[r].hex}
+function seasonText(s){return s===12?"シーズン1・2":"シーズン"+s}
+function popupHTML(L){
+  return `<div class="pop-title">${L.n}</div>
+  <div class="pop-area">${REG[L.r].label}・${L.a}</div>
+  <div class="pop-scene">${L.sc}</div>
+  <span class="badge">${seasonText(L.s)}</span><span class="badge ${L.c?'sure':''}">${L.c?'公式・報道':'まとめサイト'}</span><br>
+  <a class="gm" href="${gmURL(L.q)}" target="_blank" rel="noopener">Googleマップで開く ↗</a>`;
+}
+function initMap(){
+  map = L.map('map',{worldCopyJump:true}).setView([42,95],3);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{
+    attribution:'&copy; OpenStreetMap contributors &copy; CARTO',subdomains:'abcd',maxZoom:19
+  }).addTo(map);
+  LOCS.forEach((Lc,i)=>{
+    const m = L.circleMarker(Lc.ll,{radius:8,color:'#ffffff',weight:2,fillColor:colorOf(Lc.r),fillOpacity:.95})
+      .bindPopup(popupHTML(Lc),{maxWidth:280});
+    m.bindTooltip(Lc.n,{direction:'top',offset:[0,-6]});
+    m._loc = Lc; markers.push(m);
+  });
+  // 架空の国の設定位置（イメージ）
+  L.circle([48.8,88.5],{radius:330000,color:'#b5651d',weight:2,dashArray:'6 6',fill:true,fillOpacity:.06})
+   .bindPopup('<div class="pop-title">シーズン1の架空の国の設定のあたり（イメージ）</div><div class="pop-scene">モンゴル・カザフスタン・ロシア・中国の国境が集まるアルタイ山脈の周辺。実際にはモンゴルとカザフスタンは接していません。</div>')
+   .addTo(map);
+  // 首都
+  const caps=[["ウランバートル（モンゴルの首都）",[47.9186,106.9177]],["アスタナ（カザフスタンの首都）",[51.1694,71.4491]],["バクー（アゼルバイジャンの首都）",[40.4093,49.8671]],["東京",[35.6812,139.7671]]];
+  caps.forEach(([nm,ll])=>{
+    L.marker(ll,{icon:L.divIcon({className:'cap-icon',iconSize:[12,12]}),zIndexOffset:-100})
+     .bindTooltip('★ '+nm,{direction:'right',offset:[8,0]}).addTo(map);
+  });
+  renderMap();
+}
+function visibleLocs(){
+  return LOCS.filter(L=>{
+    const okR = region==='all'||region==='three'||L.r===region;
+    const okS = season==='all'||L.s===12||String(L.s)===season;
+    return okR&&okS;
+  });
+}
+function renderMap(){
+  const vis = new Set(visibleLocs());
+  markers.forEach(m=>{ if(vis.has(m._loc)) m.addTo(map); else map.removeLayer(m); });
+  // 一覧
+  const ul = document.getElementById('locList'); ul.innerHTML='';
+  const arr=[...vis];
+  document.getElementById('listTitle').textContent=`ロケ地一覧（${arr.length}か所）`;
+  arr.forEach(Lc=>{
+    const li=document.createElement('li');
+    li.innerHTML=`<span class="mk" style="background:${colorOf(Lc.r)}"></span>
+      <div><div class="nm">${Lc.n}</div><div class="sub">${REG[Lc.r].label}・${Lc.a}｜${seasonText(Lc.s)}｜${Lc.c?'公式・報道':'まとめサイト'}</div><div class="sub">${Lc.sc}</div></div>
+      <a class="gmx" href="${gmURL(Lc.q)}" target="_blank" rel="noopener">Googleマップ ↗</a>`;
+    li.addEventListener('click',e=>{
+      if(e.target.closest('a'))return;
+      const m=markers.find(x=>x._loc===Lc);
+      map.flyTo(Lc.ll,13,{duration:.8}); setTimeout(()=>m.openPopup(),850);
+      document.getElementById('map').scrollIntoView({behavior:'smooth',block:'center'});
+    });
+    ul.appendChild(li);
+  });
+  // 表示範囲
+  if(region==='all'){
+    const pts=arr.map(x=>x.ll); if(pts.length) map.fitBounds(pts,{padding:[30,30],maxZoom:12});
+  }else{
+    map.fitBounds(REG[region].b,{padding:[20,20]});
+  }
+}
+function chipRow(el,items,cur,onPick){
+  el.innerHTML='';
+  items.forEach(([k,label,color])=>{
+    const b=document.createElement('button'); b.className='chip'+(k===cur?' on':'');
+    b.innerHTML=(color?`<span class="dot" style="background:${color}"></span>`:'')+label;
+    b.addEventListener('click',()=>{onPick(k); chipRow(el,items,k,onPick);});
+    el.appendChild(b);
+  });
+}
+chipRow(document.getElementById('regionChips'),[
+  ['all','全部',null],['jp','日本',REG.jp.hex],['mn','モンゴル',REG.mn.hex],['az','アゼルバイジャン',REG.az.hex],['th','タイ',REG.th.hex],['cy','キプロス',REG.cy.hex],['three','3か国の位置',null]
+],'all',k=>{region=k;renderMap();});
+chipRow(document.getElementById('seasonChips'),[
+  ['all','すべてのシーズン',null],['1','シーズン1（2023年）',null],['2','シーズン2（2026年）',null]
+],'all',k=>{season=k;renderMap();});
+initMap();
+
+/* ================= 雨温図（気温と降水量を別のグラフに） ================= */
+const tip=document.getElementById('tip');
+function showTip(e,txt){tip.textContent=txt;tip.style.display='block';tip.style.left=(e.clientX+12)+'px';tip.style.top=(e.clientY-28)+'px'}
+function hideTip(){tip.style.display='none'}
+function climateCharts(cc,color){
+  const W=440,H=200,ml=38,mr=8,mt=18,mb=24, iw=W-ml-mr, ih=H-mt-mb, mons=[1,2,3,4,5,6,7,8,9,10,11,12];
+  const x=i=>ml+iw*(i+0.5)/12;
+  // 気温
+  const tmin=-25,tmax=30, ty=v=>mt+ih*(tmax-v)/(tmax-tmin);
+  let g='';
+  for(let v=-20;v<=30;v+=10){g+=`<line class="grid" x1="${ml}" x2="${W-mr}" y1="${ty(v)}" y2="${ty(v)}"/><text x="${ml-6}" y="${ty(v)+4}" text-anchor="end">${v}</text>`}
+  g+=`<line class="axis" x1="${ml}" x2="${W-mr}" y1="${ty(0)}" y2="${ty(0)}"/>`;
+  mons.forEach((m,i)=>g+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${m}</text>`);
+  const path=a=>a.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+ty(v).toFixed(1)).join(' ');
+  let pts='';
+  cc.t.forEach((v,i)=>{pts+=`<circle cx="${x(i)}" cy="${ty(v)}" r="4.5" fill="${color}" stroke="#fff" stroke-width="2" data-tip="${cc.city} ${i+1}月：${v}℃"/>`});
+  TOKYO.t.forEach((v,i)=>{pts+=`<circle cx="${x(i)}" cy="${ty(v)}" r="4" fill="#9a9a9a" stroke="#fff" stroke-width="2" data-tip="東京 ${i+1}月：${v}℃"/>`});
+  const tsvg=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${cc.city}と東京の月平均気温">
+   <text x="${ml}" y="12" font-weight="600">気温（℃）　横軸は月</text>${g}
+   <path d="${path(TOKYO.t)}" fill="none" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="5 4"/>
+   <path d="${path(cc.t)}" fill="none" stroke="${color}" stroke-width="2.5"/>${pts}</svg>`;
+  // 降水量
+  const pmax=250, py=v=>mt+ih*(pmax-v)/pmax, bw=iw/12;
+  let g2='';
+  for(let v=0;v<=250;v+=50){g2+=`<line class="grid" x1="${ml}" x2="${W-mr}" y1="${py(v)}" y2="${py(v)}"/><text x="${ml-6}" y="${py(v)+4}" text-anchor="end">${v}</text>`}
+  mons.forEach((m,i)=>g2+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${m}</text>`);
+  let bars='';
+  const w=bw*0.34;
+  cc.p.forEach((v,i)=>{const y=py(v);bars+=`<rect x="${x(i)-w-1}" y="${y}" width="${w}" height="${Math.max(py(0)-y,1)}" fill="${color}" rx="2" data-tip="${cc.city} ${i+1}月：${v}mm"/>`});
+  TOKYO.p.forEach((v,i)=>{const y=py(v);bars+=`<rect x="${x(i)+1}" y="${y}" width="${w}" height="${Math.max(py(0)-y,1)}" fill="#bdbdbd" rx="2" data-tip="東京 ${i+1}月：${v}mm"/>`});
+  const psvg=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${cc.city}と東京の月降水量">
+   <text x="${ml}" y="12" font-weight="600">降水量（mm）　横軸は月</text>${g2}${bars}
+   <line class="axis" x1="${ml}" x2="${W-mr}" y1="${py(0)}" y2="${py(0)}"/></svg>`;
+  const sum=a=>a.reduce((s,v)=>s+v,0), avg=a=>sum(a)/a.length;
+  const rows=mons.map((m,i)=>`<tr><th>${m}月</th><td>${cc.t[i]}</td><td>${cc.p[i]}</td><td>${TOKYO.t[i]}</td><td>${TOKYO.p[i]}</td></tr>`).join('');
+  return `<div class="legend"><span><i class="ln" style="background:${color}"></i>${cc.city}</span><span><i class="ln" style="background:#9a9a9a"></i>東京（くらべる用）</span></div>
+   ${tsvg}${psvg}
+   <p style="font-size:.9rem;margin:4px 0">年平均気温：${cc.city} <b>${avg(cc.t).toFixed(1)}℃</b>（東京 ${avg(TOKYO.t).toFixed(1)}℃）／年降水量：${cc.city} <b>${Math.round(sum(cc.p))}mm</b>（東京 ${Math.round(sum(TOKYO.p))}mm）</p>
+   <details class="tbl"><summary>数値を表で見る</summary><table><tr><th></th><th>${cc.city}<br>気温℃</th><th>${cc.city}<br>降水量mm</th><th>東京<br>気温℃</th><th>東京<br>降水量mm</th></tr>${rows}</table></details>`;
+}
+document.addEventListener('mousemove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]'); if(t) showTip(e,t.dataset.tip); else hideTip();});
+document.addEventListener('touchstart',e=>{const t=e.target.closest&&e.target.closest('[data-tip]'); if(t){const p=e.touches[0];showTip({clientX:p.clientX,clientY:p.clientY},t.dataset.tip);} else hideTip();},{passive:true});
+
+/* ================= 3か国を知る ================= */
+function tableRows(arr){return `<table class="data">${arr.map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table>`}
+function renderCountry(k){
+  const c=C[k];
+  document.getElementById('countryBody').innerHTML=`
+  <div class="card">
+    <div class="ctitle"><img src="https://flagcdn.com/w160/${c.flag}.png" alt="${c.name}の国旗"><div><h2>${c.name}</h2><div class="en">${c.en}</div></div></div>
+    <div class="drama"><b>ドラマとのつながり</b>：${c.drama}</div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3 style="margin-top:0">基本データ</h3>${tableRows(c.basic)}</div>
+    <div class="card"><h3 style="margin-top:0">地理（位置と地形）</h3><ul class="tight">${c.geo.map(x=>`<li>${x}</li>`).join('')}</ul>
+      <div style="margin-top:8px">${c.keywords.map(x=>`<span class="kw">${x}</span>`).join('')}</div>
+      <p style="margin:8px 0 0"><a class="gm" href="${gmURL(c.en)}" target="_blank" rel="noopener">Googleマップで国全体を見る ↗</a></p></div>
+  </div>
+  <div class="card"><h3 style="margin-top:0">首都の気候：${c.climate.city}（${c.climate.kp}、${c.climate.elev}）</h3>
+    <p class="lead">中学地理の「雨温図」と同じデータを、気温と降水量の2つのグラフに分けて表示しています。点や棒にふれると数値が出ます。</p>
+    ${climateCharts(c.climate,c.color)}</div>
+  <div class="grid2">
+    <div class="card"><h3 style="margin-top:0">産業と経済</h3>${tableRows(c.economy)}</div>
+    <div class="card"><h3 style="margin-top:0">日本との関係</h3><ul class="tight">${c.japan.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+  </div>
+  <div class="card"><h3 style="margin-top:0">観光地</h3>
+    ${c.spots.map(([n,d,q,wh])=>`<div class="spot"><b>${n}</b>${wh?'<span class="wh">世界遺産</span>':''}<br>${d} <a class="gm" href="${gmURL(q)}" target="_blank" rel="noopener">Googleマップ ↗</a></div>`).join('')}</div>
+  <div class="card"><h3 style="margin-top:0">特有の料理</h3><div class="food">${c.food.map(([n,d])=>`<div><b>${n}</b>${d}</div>`).join('')}</div></div>
+  <div class="card"><h3 style="margin-top:0">旅行情報</h3>${tableRows(c.travel)}<p style="font-size:.82rem;color:#666;margin:6px 0 0">※ビザや航空便は変わることがあります。実際に旅行するときは外務省「海外安全ホームページ」や大使館で最新情報を確認してください。</p></div>`;
+}
+chipRow(document.getElementById('countryChips'),[
+  ['mn','モンゴル',C.mn.color],['kz','カザフスタン',C.kz.color],['az','アゼルバイジャン',C.az.color]
+],'mn',k=>renderCountry(k));
+renderCountry('mn');
+
+/* ================= 比べてみよう ================= */
+const CMP=[
+ {k:"mn",name:"モンゴル",color:C.mn.color,area:1564100,pop:354,dens:2.3,gdppc:6898},
+ {k:"kz",name:"カザフスタン",color:C.kz.color,area:2724900,pop:2080,dens:7.6,gdppc:14723},
+ {k:"az",name:"アゼルバイジャン",color:C.az.color,area:86600,pop:1050,dens:121,gdppc:7365},
+ {k:"jp",name:"日本",color:JP.color,area:JP.area,pop:JP.pop,dens:JP.dens,gdppc:JP.gdppc}
+];
+function barBlock(title,key,fmt,note){
+  const max=Math.max(...CMP.map(d=>d[key]));
+  return `<div class="card"><h3 style="margin-top:0">${title}</h3><div class="bars">${CMP.map(d=>{
+    const pct=d[key]/max*78;
+    return `<div class="row"><div>${d.name}</div><div class="track"><div class="bar" style="width:${pct}%;background:${d.color}" data-tip="${d.name}：${fmt(d[key])}"></div><span class="val" style="left:calc(${pct}% + 6px)">${fmt(d[key])}</span></div></div>`}).join('')}</div>
+    ${note?`<p style="font-size:.82rem;color:#666;margin:4px 0 0">${note}</p>`:''}</div>`;
+}
+const nf=n=>n.toLocaleString('ja-JP');
+document.getElementById('cmpBars').innerHTML=
+  barBlock("面積",'area',v=>nf(v)+" km²","日本 約37.8万km²。カザフスタンは日本の約7倍")+
+  barBlock("人口",'pop',v=>nf(v)+" 万人","モンゴル2024年、カザフスタン2025年、アゼルバイジャン2024年、日本2025年")+
+  barBlock("人口密度",'dens',v=>v+" 人/km²","1km²あたりに住む人の数")+
+  barBlock("1人あたりGDP",'gdppc',v=>nf(v)+" ドル","モンゴル2024年（統計局）、ほかは2025年（IMF）。日本は約3.6万ドル");
+const ROWS=[
+ ["首都","ウランバートル","アスタナ","バクー","東京"],
+ ["首都の標高","約1,350m","約350m","−28m（海面下）","海に近い低地"],
+ ["首都の気候","乾燥帯（ステップ）","冷帯（亜寒帯）","乾燥帯（ステップ）","温帯（温暖湿潤）"],
+ ["首都の年平均気温","約0℃","約4℃","約15℃","約16℃"],
+ ["首都の年降水量","約270mm","約340mm","約270mm","約1,600mm"],
+ ["海との関係","内陸国","内陸国（カスピ海に面する）","内陸国（カスピ海に面する）","島国"],
+ ["となりの国","ロシア・中国の2か国だけ","ロシア・中国・中央アジア3か国","ロシア・ジョージア・アルメニア・イラン・トルコ","海をはさんで韓国・中国・ロシアなど"],
+ ["言語の系統","モンゴル系","テュルク系","テュルク系（トルコ語に近い）","日本語"],
+ ["文字","キリル文字（＋モンゴル文字）","キリル文字→ラテン文字へ移行中","ラテン文字","漢字・かな"],
+ ["主な宗教","仏教（モンゴル仏教）","イスラム教","イスラム教（シーア派）","神道・仏教"],
+ ["通貨","トグログ","テンゲ","マナト","円"],
+ ["日本との時差","−1時間","−4時間","−5時間","―"],
+ ["主な輸出品","石炭・銅・蛍石・カシミア","原油・金属・ウラン","原油・天然ガス","自動車・機械"],
+ ["ソ連との関係","ソ連の影響を強く受けた国（衛星国）","ソ連の構成国→1991年独立","ソ連の構成国→1991年独立","―"],
+ ["日本からの直行便","あり（約5時間30分）","あり（2026年12月〜）","なし","―"],
+ ["ドラマとの関係","シーズン1のロケ地","架空の国の設定に関係","シーズン2のロケ地","両シーズンのロケ地"]
+];
+document.getElementById('cmpTable').innerHTML=`<thead><tr><th></th>${CMP.map(d=>`<th><span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${d.color};margin-right:5px"></span>${d.name}</th>`).join('')}</tr></thead><tbody>${ROWS.map(r=>`<tr><th>${r[0]}</th>${r.slice(1).map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody>`;
+
+/* ================= クイズ ================= */
+const QUIZ=[
+ {q:"世界でいちばん面積が大きい内陸国（海に面していない国）は？",o:["モンゴル","カザフスタン","アゼルバイジャン","スイス"],a:1,e:"カザフスタンは面積272万km²で世界第9位、内陸国では世界最大です。"},
+ {q:"首都が海面より約28mも低い国はどれ？",o:["モンゴル","カザフスタン","アゼルバイジャン","オランダ"],a:2,e:"アゼルバイジャンの首都バクーはカスピ海沿岸の低地にあり、世界でいちばん低い首都です。"},
+ {q:"1km²あたり約2人。人口密度が世界でとても低い国は？",o:["モンゴル","カザフスタン","アゼルバイジャン","日本"],a:0,e:"モンゴルの人口密度は約2.3人/km²。日本（約325人）の約140分の1です。"},
+ {q:"カザフスタンとアゼルバイジャンが面している、世界最大の湖は？",o:["バイカル湖","アラル海","カスピ海","フブスグル湖"],a:2,e:"カスピ海は「海」と呼ばれますが、外の海とつながっていない世界最大の湖です。"},
+ {q:"ドラマで重要な鉱物「フローライト」。日本語では何という？（モンゴルの実際の輸出品）",o:["石英","雲母","蛍石","方解石"],a:2,e:"フローライト＝蛍石。熱すると光ることからこの名前がつきました。モンゴルは蛍石の産地です。"},
+ {q:"首都アスタナの都市計画を担当した日本の建築家は？",o:["丹下健三","黒川紀章","安藤忠雄","隈研吾"],a:1,e:"カザフスタンは1997年にアルマトイからアスタナへ首都を移し、黒川紀章が基本設計を担当しました。"},
+ {q:"地下の天然ガスが燃え続ける山があり「火の国」と呼ばれる国は？",o:["モンゴル","カザフスタン","アゼルバイジャン","タイ"],a:2,e:"アゼルバイジャンのヤナルダグ（燃える山）です。石油・天然ガスが豊富な国です。"},
+ {q:"ウランバートルの気候は、中学地理の区分でいうと何？",o:["熱帯","乾燥帯（ステップ気候）","温帯","寒帯"],a:1,e:"年降水量が約270mmと少なく、乾燥帯のステップ気候です。冬は−20℃を下回り「世界一寒い首都」といわれます。"},
+ {q:"アゼルバイジャン語にいちばん近い言語は？",o:["ロシア語","トルコ語","モンゴル語","ペルシア語"],a:1,e:"アゼルバイジャン語はテュルク系で、トルコ語とかなり通じ合えるほど近い言語です。"},
+ {q:"カザフスタンの代表的な料理は？「5本の指」という意味の名前です。",o:["ボーズ","ベシュバルマク","ピティ","トムヤムクン"],a:1,e:"ベシュバルマクはゆでた肉と平たい麺の料理。昔は手で食べたことから名前がつきました。ボーズはモンゴル、ピティはアゼルバイジャン、トムヤムクンはタイの料理です。"},
+ {q:"2026年12月、日本との初めての定期直行便が飛び始めた国は？",o:["モンゴル","カザフスタン","アゼルバイジャン","キプロス"],a:1,e:"エアアスタナの成田〜アルマトイ線（週2便）が2026年12月1日に就航しました。モンゴルにはすでに直行便があります。"},
+ {q:"日本と比べて面積が約4倍の国は？",o:["モンゴル","カザフスタン","アゼルバイジャン","タイ"],a:0,e:"モンゴルは156万km²で日本の約4倍。カザフスタンは約7倍、アゼルバイジャンは約4分の1です。"}
+];
+let qi=0,score=0;
+function renderQuiz(){
+  const box=document.getElementById('quizBox');
+  if(qi>=QUIZ.length){
+    box.innerHTML=`<h2>結果</h2><p style="font-size:1.3rem">${QUIZ.length}問中 <b>${score}問</b> 正解！</p>
+    <p>${score>=10?'すばらしい！3か国の地理博士です。':score>=6?'よくできました。「3か国を知る」で復習してみよう。':'「3か国を知る」タブを見てから、もう一度チャレンジ！'}</p>
+    <button class="btn" id="qRestart">もう一度</button>`;
+    document.getElementById('qRestart').onclick=()=>{qi=0;score=0;renderQuiz();};
+    return;
+  }
+  const Q=QUIZ[qi];
+  box.innerHTML=`<div class="qnum">第${qi+1}問 / ${QUIZ.length}問　（正解 ${score}）</div><div class="qtext">${Q.q}</div>
+   <div class="opts">${Q.o.map((o,i)=>`<button data-i="${i}">${['ア','イ','ウ','エ'][i]}　${o}</button>`).join('')}</div>
+   <div class="expl" id="qExpl"></div>`;
+  box.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i, ok=i===Q.a; if(ok)score++;
+    box.querySelectorAll('.opts button').forEach(x=>{x.disabled=true; if(+x.dataset.i===Q.a)x.classList.add('ok');});
+    if(!ok)b.classList.add('ng');
+    const ex=document.getElementById('qExpl'); ex.style.display='block';
+    ex.innerHTML=`<b>${ok?'正解！':'ざんねん…'}</b> ${Q.e}<br><button class="btn" id="qNext">${qi+1<QUIZ.length?'次の問題へ':'結果を見る'}</button>`;
+    document.getElementById('qNext').onclick=()=>{qi++;renderQuiz();};
+  });
+}
+renderQuiz();
+</script>
+</body>
+</html>
