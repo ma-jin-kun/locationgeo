@@ -30,7 +30,14 @@ h3{font-size:1.08rem;margin:18px 0 8px;padding-left:10px;border-left:5px solid v
 .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:.92rem;cursor:pointer;font-family:inherit;color:var(--ink)}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .chip .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle;border:1px solid rgba(0,0,0,.15)}
-#map{height:58vh;min-height:360px;border-radius:10px;border:1px solid var(--line)}
+#map{height:58vh;min-height:360px;border-radius:10px;border:1px solid var(--line);background:#cfe3f0}
+.clabel{background:none;border:0;white-space:nowrap;text-align:center;pointer-events:none;font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","Meiryo",sans-serif}
+.clabel span{display:inline-block;transform:translate(-50%,-50%);color:#555;font-size:12px;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
+.clabel.main span{font-size:16px;font-weight:800;color:#1f1f1f}
+.clabel.sea span{color:#3f6f95;font-style:italic;font-size:13px;text-shadow:0 0 3px #cfe3f0,0 0 3px #cfe3f0}
+#map.z-lo .clabel.sub{display:none}
+#map.detail .clabel{display:none}
+.modeNote{font-size:.85rem;color:var(--ink2);margin:-4px 0 8px}
 .leaflet-popup-content{font-size:14px;line-height:1.6;margin:12px 14px}
 .pop-title{font-weight:700;font-size:15px}
 .pop-area{color:var(--ink2);font-size:12.5px}
@@ -121,6 +128,8 @@ footer a{color:#1a5fb4}
   <p class="lead">ピンを押すと、ドラマのどの場面で使われたか、Googleマップへのリンクが出ます。下の一覧からも選べます。</p>
   <div class="chips" id="regionChips"></div>
   <div class="chips" id="seasonChips"></div>
+  <div class="chips" id="modeChips"></div>
+  <p class="modeNote" id="modeNote"></p>
   <div id="map" role="region" aria-label="ロケ地の地図"></div>
   <div class="note" style="margin-top:10px">
     <b>物語に出てくる国はどちらも架空の国です。</b>シーズン1の草原の国はモンゴルで撮影されました。設定では、モンゴル・カザフスタン・ロシアの国境が集まるあたりの土地を少しずつ「借りて」できた国になっています（地図の点線の円はそのおおよその場所）。シーズン2のカスピ海側の国はアゼルバイジャンで撮影されました。
@@ -165,6 +174,7 @@ footer a{color:#1a5fb4}
 <div class="tip" id="tip"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="countries.js"></script>
 <script>
 /* ================= データ：ロケ地 ================= */
 // r: jp=日本 mn=モンゴル az=アゼルバイジャン th=タイ cy=キプロス
@@ -469,10 +479,21 @@ function popupHTML(L){
   <a class="gm" href="${gmURL(L.q)}" target="_blank" rel="noopener">Googleマップで開く ↗</a>`;
 }
 function initMap(){
-  map = L.map('map',{worldCopyJump:true}).setView([42,95],3);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  map = L.map('map',{worldCopyJump:false,minZoom:2,maxZoom:18}).setView([42,95],3);
+  map.attributionControl.addAttribution('国境：Natural Earth');
+  osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
     attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',maxZoom:19
+  });
+  // 白地図（国境）
+  baseLayer = L.geoJSON(WORLD,{renderer:L.canvas(),interactive:false,
+    filter:f=>!HL[f.id], style:()=>baseStyle()}).addTo(map);
+  hlLayer = L.geoJSON(WORLD,{filter:f=>!!HL[f.id], style:f=>hlStyle(f.id),
+    onEachFeature:(f,l)=>{ l.bindTooltip(HL[f.id].name,{sticky:true});
+      l.on('click',e=>{ L.popup().setLatLng(e.latlng).setContent(countryPopup(f.id)).openOn(map); }); }
   }).addTo(map);
+  // 国名ラベル
+  LABELS.forEach(([t,ll,cls])=>L.marker(ll,{interactive:false,keyboard:false,icon:L.divIcon({className:'clabel '+cls,html:'<span>'+t+'</span>',iconSize:[0,0]})}).addTo(map));
+  map.on('zoomend',applyMode);
   LOCS.forEach((Lc,i)=>{
     const m = L.circleMarker(Lc.ll,{radius:8,color:'#ffffff',weight:2,fillColor:colorOf(Lc.r),fillOpacity:.95})
       .bindPopup(popupHTML(Lc),{maxWidth:280});
@@ -490,6 +511,43 @@ function initMap(){
      .bindTooltip('★ '+nm,{direction:'right',offset:[8,0]}).addTo(map);
   });
   renderMap();
+}
+/* ---- 白地図 ---- */
+let osm, baseLayer, hlLayer, mapMode='white';
+const HL={
+ '496':{name:'モンゴル',c:'#f47230',k:'mn'}, '398':{name:'カザフスタン',c:'#6a4ce2',k:'kz'},
+ '031':{name:'アゼルバイジャン',c:'#00b894',k:'az'}, '392':{name:'日本',c:'#257de0',k:null}
+};
+const LABELS=[
+ ['モンゴル',[46.6,103.0],'main'],['カザフスタン',[48.3,67.5],'main'],['アゼルバイジャン',[38.2,47.6],'main'],['日本',[37.0,140.6],'main'],
+ ['ロシア',[61,95],'sub'],['中国',[33.5,103],'sub'],['ウズベキスタン',[42.0,63.0],'sub'],['トルクメニスタン',[39.2,59.0],'sub'],
+ ['キルギス',[41.6,74.6],'sub'],['タジキスタン',[38.7,71.2],'sub'],['アフガニスタン',[33.8,65.8],'sub'],['イラン',[32.5,54.0],'sub'],
+ ['トルコ',[39.0,35.0],'sub'],['ジョージア',[42.3,43.5],'sub'],['アルメニア',[40.1,44.9],'sub'],['インド',[22.5,79.0],'sub'],
+ ['パキスタン',[29.5,69.0],'sub'],['韓国',[36.4,127.9],'sub'],['北朝鮮',[40.3,127.0],'sub'],['タイ',[15.5,101.0],'sub'],
+ ['キプロス',[35.3,33.2],'sub'],['イラク',[33.0,43.5],'sub'],['サウジアラビア',[24.0,45.0],'sub'],['ミャンマー',[21.5,96.0],'sub'],
+ ['カスピ海',[43.6,50.8],'sea'],['黒海',[43.2,34.5],'sea'],['日本海',[40.0,135.0],'sea'],['地中海',[34.0,25.5],'sea'],['太平洋',[30.0,148.0],'sea']
+];
+function baseStyle(){return mapMode==='white'&&map.getZoom()<8
+  ? {color:'#8c96a0',weight:0.8,fillColor:'#ffffff',fillOpacity:1}
+  : {color:'#8c96a0',weight:0.8,fillOpacity:0}}
+function hlStyle(id){const h=HL[id], det=!(mapMode==='white'&&map.getZoom()<8);
+  return {color:h.c,weight:2.5,fillColor:h.c,fillOpacity:det?0.08:(id==='392'?0.18:0.3)}}
+function countryPopup(id){const h=HL[id];
+  if(!h.k) return '<div class="pop-title">日本</div><div class="pop-scene">シーズン1・2の国内ロケ地がたくさんあります。</div>';
+  const c=C[h.k];
+  return `<div class="pop-title">${c.name}</div><div class="pop-scene">首都：${c.basic[1][1].split('（')[0]}<br>面積：${c.basic[2][1]}</div><a class="gm" href="#" onclick="openCountry('${h.k}');return false;">「3か国を知る」でくわしく見る →</a>`}
+function applyMode(){
+  const z=map.getZoom(), det=!(mapMode==='white'&&z<8);
+  if(det){ if(!map.hasLayer(osm)) osm.addTo(map); } else if(map.hasLayer(osm)) map.removeLayer(osm);
+  baseLayer.setStyle(baseStyle()); hlLayer.eachLayer(l=>l.setStyle(hlStyle(l.feature.id)));
+  const el=map.getContainer(); el.classList.toggle('z-lo',z<4); el.classList.toggle('detail',det);
+  document.getElementById('modeNote').textContent = mapMode==='white'
+    ? (det?'大きく拡大したので、くわしい地図を表示しています（縮小すると白地図にもどります）。':'白地図です。色のついた国が3か国と日本。国を押すと基本データが出ます。')
+    : 'くわしい地図です（OpenStreetMap。地名は現地の文字で表示されます）。';
+}
+function openCountry(k){
+  document.querySelector('#tabs button[data-tab=country]').click();
+  const b=[...document.querySelectorAll('#countryChips button')].find(x=>x.textContent.includes(C[k].name)); if(b) b.click();
 }
 function visibleLocs(){
   return LOCS.filter(L=>{
@@ -537,10 +595,14 @@ function chipRow(el,items,cur,onPick){
 chipRow(document.getElementById('regionChips'),[
   ['all','全部',null],['jp','日本',REG.jp.hex],['mn','モンゴル',REG.mn.hex],['az','アゼルバイジャン',REG.az.hex],['th','タイ',REG.th.hex],['cy','キプロス',REG.cy.hex],['three','3か国の位置',null]
 ],'all',k=>{region=k;renderMap();});
+chipRow(document.getElementById('modeChips'),[
+  ['white','地図：白地図',null],['detail','地図：くわしい地図',null]
+],'white',k=>{mapMode=k;applyMode();});
 chipRow(document.getElementById('seasonChips'),[
   ['all','すべてのシーズン',null],['1','シーズン1（2023年）',null],['2','シーズン2（2026年）',null]
 ],'all',k=>{season=k;renderMap();});
 initMap();
+applyMode();
 
 /* ================= 雨温図（気温と降水量を別のグラフに） ================= */
 const tip=document.getElementById('tip');
