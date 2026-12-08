@@ -47,6 +47,7 @@ a.wk::before{content:"W";display:inline-block;font-family:Georgia,serif;font-wei
 .clabel.main span{font-size:16px;font-weight:800;color:#1f1f1f}
 .clabel.sea span{color:#3f6f95;font-style:italic;font-size:13px;text-shadow:0 0 3px #cfe3f0,0 0 3px #cfe3f0}
 #map.z-lo .clabel.sub,#map.z-lo .clabel.sea{display:none}
+#map.z-mid .clabel.hi{display:none} #map:not(.z-mid) .clabel.lo{display:none}
 #map.z-xlo .clabel.main span{font-size:13px}
 #map.detail .clabel.sub,#map.detail .clabel.sea{display:none}
 #map.detail .clabel.main span{background:rgba(255,255,255,.85);padding:0 6px;border-radius:4px}
@@ -62,7 +63,7 @@ a.wk::before{content:"W";display:inline-block;font-family:Georgia,serif;font-wei
 /* 写真 */
 figure.ph{margin:0 0 8px;background:#eeeae2;border-radius:8px;overflow:hidden;aspect-ratio:4/3}
 figure.ph.done{aspect-ratio:auto;background:none}
-figure.ph img{display:block;width:100%;height:auto;max-height:260px;object-fit:cover;border-radius:8px}
+figure.ph img{display:block;width:100%;height:auto;max-height:260px;object-fit:contain;background:#f1eee8;border-radius:8px}
 figure.ph figcaption{font-size:11px;color:#777;margin-top:2px}
 figure.ph figcaption a{color:#777}
 figure.ph.pop img{max-height:150px}
@@ -355,7 +356,7 @@ const LOCS = [
 const REG = {
   jp:{label:"日本",hex:"#257de0",b:[[34.6,132.5],[36.8,140.3]]},
   mn:{label:"モンゴル",hex:"#f47230",b:[[43.5,101.8],[49.6,107.6]]},
-  az:{label:"アゼルバイジャン",hex:"#00b894",b:[[40.2,46.9],[41.3,50.2]]},
+  az:{label:"アゼルバイジャン",hex:"#00b894",b:[[38.4,44.9],[41.9,50.5]]},
   th:{label:"タイ",hex:"#8a8a8a",b:[[12.6,100.4],[13.9,101.0]]},
   cy:{label:"キプロス",hex:"#8a8a8a",b:[[34.6,32.2],[35.6,34.5]]},
   three:{label:"3か国の位置",b:[[37,44],[56,120]]}
@@ -366,7 +367,7 @@ const TOKYO = {t:[5.4,6.1,9.4,14.3,18.8,21.9,25.7,26.9,23.3,18.0,12.5,7.7], p:[5
 const C = {
  mn:{
   name:"モンゴル", en:"Mongolia", flag:"mn", color:"#f47230",
-  hero:["ja:ウランバートル|en:Ulaanbaatar","ja:ゴビ砂漠|en:Gobi Desert"],
+  hero:["ja:スフバートル広場|en:Sükhbaatar Square","en:Khongoryn Els|en:Gobi Desert"],
   wiki:[["国","ja:モンゴル国"],["首都","ja:ウランバートル"],["言語","ja:モンゴル語"],["遊牧","ja:遊牧民"],["ゲル","ja:ゲル"],["ナーダム","ja:ナーダム"]],
   basic:[
    ["正式名称","モンゴル国"],
@@ -431,7 +432,7 @@ const C = {
  },
  kz:{
   name:"カザフスタン", en:"Kazakhstan", flag:"kz", color:"#6a4ce2",
-  hero:["ja:アスタナ|en:Astana","ja:チャリン峡谷|en:Charyn Canyon"],
+  hero:["ja:バイテレク|en:Bayterek Tower","en:Charyn Canyon|ja:チャリン峡谷"],
   wiki:[["国","ja:カザフスタン"],["首都","ja:アスタナ"],["言語","ja:カザフ語"],["カスピ海","ja:カスピ海"],["アラル海","ja:アラル海"],["天山山脈","ja:天山山脈"]],
   basic:[
    ["正式名称","カザフスタン共和国"],
@@ -466,7 +467,7 @@ const C = {
   spots:[
    {n:"アスタナのバイテレク塔",d:"高さ97mの展望塔。「生命の木と金の卵」の伝説がモチーフ。",q:"Baiterek Tower Astana",w:"ja:バイテレク|en:Bayterek Tower"},
    {n:"ハーン・シャティール",d:"遊牧民のテントの形をした巨大なショッピングセンター。",q:"Khan Shatyr Astana",w:"ja:ハーン・シャティール|en:Khan Shatyr Entertainment Center"},
-   {n:"アルマトイ",d:"最大の都市。木造のゼンコフ聖堂、グリーンバザール、山の上のコクトベ。",q:"Almaty",w:"ja:アルマトイ|en:Almaty"},
+   {n:"アルマトイ",d:"最大の都市。木造のゼンコフ聖堂、グリーンバザール、山の上のコクトベ。",q:"Almaty",w:"en:Ascension Cathedral, Almaty|en:Zenkov Cathedral|ja:アルマトイ"},
    {n:"ビッグ・アルマトイ湖",d:"天山山脈の標高約2,500mにあるエメラルド色の湖。",q:"Big Almaty Lake",w:"en:Big Almaty Lake"},
    {n:"チャリン峡谷",d:"「中央アジアのグランドキャニオン」と呼ばれる赤い峡谷。",q:"Charyn Canyon",w:"ja:チャリン峡谷|en:Charyn Canyon"},
    {n:"ホジャ・アフメド・ヤサウィ廟",d:"南部トルキスタン市の青いドームの霊廟。",q:"Mausoleum of Khoja Ahmed Yasawi",wh:1,w:"ja:ホージャ・アフマド・ヤサヴィー廟|en:Mausoleum of Khoja Ahmed Yasawi"},
@@ -498,7 +499,7 @@ const C = {
  },
  az:{
   name:"アゼルバイジャン", en:"Azerbaijan", flag:"az", color:"#00b894",
-  hero:["ja:バクー|en:Baku","ja:シェキ|en:Shaki, Azerbaijan"],
+  hero:["en:Flame Towers|ja:フレイム・タワーズ","ja:シェキ|en:Shaki, Azerbaijan"],
   wiki:[["国","ja:アゼルバイジャン"],["首都","ja:バクー"],["言語","ja:アゼルバイジャン語"],["コーカサス","ja:コーカサス"],["泥火山","ja:泥火山"],["BTCパイプライン","ja:BTCパイプライン"]],
   basic:[
    ["正式名称","アゼルバイジャン共和国"],
@@ -592,7 +593,8 @@ const HL={
  '031':{name:'アゼルバイジャン',c:'#00b894',k:'az'}, '392':{name:'日本',c:'#257de0',k:null}
 };
 const LABELS=[
- ['モンゴル',[46.6,103.0],'main'],['カザフスタン',[48.3,67.5],'main'],['アゼルバイジャン',[38.2,47.6],'main'],['日本',[37.0,141.2],'main'],
+ ['モンゴル',[46.6,103.0],'main'],['カザフスタン',[48.3,67.5],'main'],['アゼルバイジャン',[38.2,47.6],'main lo'],['アゼルバイジャン',[40.45,47.6],'main hi'],
+ ['ロシア',[42.05,47.0],'sub hi'],['イラン',[37.9,46.6],'sub hi'],['ナヒチェヴァン（アゼルバイジャンの飛び地）',[39.15,45.4],'sub hi'],['カスピ海',[40.2,51.4],'sea hi'],['日本',[37.0,141.2],'main'],
  ['ロシア',[61,95],'sub'],['中国',[33.5,103],'sub'],['ウズベキスタン',[42.0,63.0],'sub'],['トルクメニスタン',[39.2,59.0],'sub'],
  ['キルギス',[41.6,74.6],'sub'],['タジキスタン',[38.7,71.2],'sub'],['アフガニスタン',[33.8,65.8],'sub'],['イラン',[32.5,54.0],'sub'],
  ['トルコ',[39.0,35.0],'sub'],['ジョージア',[42.3,43.5],'sub'],['アルメニア',[40.1,44.9],'sub'],['インド',[22.5,79.0],'sub'],
@@ -602,7 +604,7 @@ const LABELS=[
 ];
 const colorOf = r => REG[r].hex;
 const seasonText = s => s===12?"シーズン1・2":"シーズン"+s;
-function isDetail(){ return mapMode==='detail' || map.getZoom()>=8; }
+function isDetail(){ return mapMode==='detail' || map.getZoom()>=9; }
 function baseStyle(){ return isDetail() ? {color:'#7d8790',weight:0.8,fillOpacity:0} : {color:'#8c96a0',weight:0.8,fillColor:'#ffffff',fillOpacity:1}; }
 function hlStyle(id){ const h=HL[id], det=isDetail();
   return {color:h.c, weight:id==='392'?1.5:2.5, fillColor:h.c, fillOpacity:det?0.15:(id==='392'?0.2:0.32)}; }
@@ -627,7 +629,7 @@ function applyMode(){
   const z=map.getZoom(), det=isDetail();
   if(det){ if(!map.hasLayer(osm)) osm.addTo(map); } else if(map.hasLayer(osm)) map.removeLayer(osm);
   baseLayer.setStyle(baseStyle()); hlLayer.eachLayer(l=>l.setStyle(hlStyle(l.feature.id)));
-  const el=map.getContainer(); el.classList.toggle('z-lo',z<3); el.classList.toggle('z-xlo',z<3); el.classList.toggle('detail',det);
+  const el=map.getContainer(); el.classList.toggle('z-lo',z<3); el.classList.toggle('z-xlo',z<3); el.classList.toggle('z-mid',z<5); el.classList.toggle('detail',det);
   document.getElementById('modeNote').textContent = mapMode==='white'
     ? (det?'大きく拡大したので、くわしい地図を表示しています（縮小すると白地図にもどります）。':'白地図です。色のついた国が3か国と日本。国を押すと基本データが出ます。拡大すると周りの国や海の名前も出ます。')
     : 'くわしい地図です（OpenStreetMap）。3か国と日本は色で表示。地図の地名はその国の文字で書かれています。';
