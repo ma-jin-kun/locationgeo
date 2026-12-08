@@ -243,7 +243,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 12px 30px;font-size:.82rem;color
 // w: "ja:記事名|en:Article" の形。前から順に写真をさがす
 const parseW = w => w.split('|').map(s=>{const i=s.indexOf(':');return [s.slice(0,i),s.slice(i+1)]});
 const wikiURL = (lang,title) => `https://${lang}.wikipedia.org/w/index.php?title=Special:Search&go=Go&search=${encodeURIComponent(title)}`;
-function wk(w,label){ if(!w) return ''; const [l,t]=parseW(w)[0]; return `<a class="wk" href="${wikiURL(l,t)}" target="_blank" rel="noopener">${label||'Wikipedia'}</a>`; }
+function wk(w,label){ if(!w) return ''; const ws=parseW(w); const [l,t]=ws.find(x=>x[0]==='ja')||ws.find(x=>x[0]==='en')||ws[0]; return `<a class="wk" href="${wikiURL(l,t)}" target="_blank" rel="noopener">${label||'Wikipedia'}</a>`; }
 const gmURL = q => "https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
 const gm = (q,label) => `<a class="gm" href="${gmURL(q)}" target="_blank" rel="noopener">${label||'Googleマップ'} ↗</a>`;
 const ph = (w,cls) => w ? `<figure class="ph ${cls||''}" data-w="${w}"></figure>` : '';
@@ -260,7 +260,7 @@ async function wikiFetch(lang,titles){
       (q.normalized||[]).forEach(n=>{for(const k in fin) if(fin[k]===n.from) fin[k]=n.to;});
       (q.redirects||[]).forEach(n=>{for(const k in fin) if(fin[k]===n.from) fin[k]=n.to;});
       const pages={}; Object.values(q.pages||{}).forEach(p=>pages[p.title]=p);
-      chunk.forEach(t=>{const p=pages[fin[t]]; WCACHE[lang+':'+t] = (p && !('missing' in p) && p.thumbnail) ? {title:p.title,thumb:p.thumbnail.source,file:p.pageimage} : null;});
+      chunk.forEach(t=>{const p=pages[fin[t]]; WCACHE[lang+':'+t] = (p && !('missing' in p) && p.thumbnail && !/\.svg$/i.test(p.pageimage||'')) ? {title:p.title,thumb:p.thumbnail.source,file:p.pageimage} : null;});
     }catch(e){ chunk.forEach(t=>{ if(!((lang+':'+t) in WCACHE)) WCACHE[lang+':'+t]=undefined; }); }
   }
 }
@@ -305,10 +305,10 @@ async function loadPhotos(root){
 // s: シーズン（1/2/12=両方）, c: 1=公式・報道で確認 0=まとめサイト, w: Wikipedia記事
 const LOCS = [
  // --- モンゴル（シーズン1） ---
- {r:"mn",s:1,c:1,n:"スフバートル広場（チンギス・ハーン広場）",a:"ウランバートル",ll:[47.9189,106.9176],sc:"架空の国の首都の場面で何度も登場。チンギス・ハーンの像がある国の中心広場。",q:"Sukhbaatar Square Ulaanbaatar",w:"ja:スフバートル広場|en:Sükhbaatar Square"},
+ {r:"mn",s:1,c:1,n:"スフバートル広場（チンギス・ハーン広場）",a:"ウランバートル",ll:[47.9189,106.9176],sc:"架空の国の首都の場面で何度も登場。チンギス・ハーンの像がある国の中心広場。",q:"Sukhbaatar Square Ulaanbaatar",w:"en:Sükhbaatar Square|ja:スフバートル広場"},
  {r:"mn",s:1,c:0,n:"セントラルタワー",a:"ウランバートル",ll:[47.9178,106.9196],sc:"第1話：主人公が交渉に訪れた会社のビル。",q:"Central Tower Ulaanbaatar"},
- {r:"mn",s:1,c:0,n:"国立ドラマ劇場",a:"ウランバートル",ll:[47.9152,106.9228],sc:"第1話：架空の国の建物の場面に使われた（銀行とする資料と、空港とする資料がある）。",q:"National Academic Drama Theatre Ulaanbaatar"},
- {r:"mn",s:1,c:0,n:"チンギスハーンホテル",a:"ウランバートル",ll:[47.9168,106.9372],sc:"第5話：監視していた人物が泊まっていたホテル。",q:"Chinggis Khaan Hotel Ulaanbaatar"},
+ {r:"mn",s:1,c:0,ng:1,n:"国立ドラマ劇場",a:"ウランバートル",ll:[47.9152,106.9228],sc:"第1話：架空の国の建物の場面に使われた（銀行とする資料と、空港とする資料がある）。",q:"National Academic Drama Theatre Ulaanbaatar"},
+ {r:"mn",s:1,c:0,ng:1,n:"チンギスハーンホテル",a:"ウランバートル",ll:[47.9168,106.9372],sc:"第5話：監視していた人物が泊まっていたホテル。",q:"Chinggis Khaan Hotel Ulaanbaatar"},
  {r:"mn",s:1,c:1,n:"チンギス・ハーン国際空港",a:"ウランバートル郊外",ll:[47.6469,106.8197],sc:"第3話：主人公たちが到着した空港。2021年開港、日本の円借款で建設。",q:"Chinggis Khaan International Airport",w:"ja:チンギスハーン国際空港|en:Chinggis Khaan International Airport"},
  {r:"mn",s:1,c:0,n:"ボヤント・オハー空港（旧国際空港）",a:"ウランバートル",ll:[47.8431,106.7664],sc:"第7話：主人公と公安の刑事が到着した空港。",q:"Buyant-Ukhaa International Airport",w:"en:Buyant-Ukhaa International Airport"},
  {r:"mn",s:1,c:0,n:"ナライハ（カルチャーセンター）",a:"ウランバートル市ナライハ区",ll:[47.7712,107.2557],sc:"第6話：爆破テロの現場。",q:"Nalaikh Ulaanbaatar",w:"en:Nalaikh"},
@@ -319,24 +319,24 @@ const LOCS = [
  {r:"mn",s:1,c:1,n:"ダルハン周辺の砂丘",a:"ダルハン・オール県",ll:[49.47,105.96],sc:"砂漠の場面の大規模ロケ地として報道。ロシア国境に近い都市。",q:"Darkhan Mongolia",w:"ja:ダルハン|en:Darkhan (city)"},
 
  // --- アゼルバイジャン（シーズン2） ---
- {r:"az",s:2,c:1,n:"バクー旧市街（イチェリ・シェヘル）",a:"バクー",ll:[40.3660,49.8352],sc:"撮影の拠点となった城壁の旧市街。告知映像にも登場。世界遺産。",q:"Icherisheher Baku",w:"ja:イチェリ・シェヘル|en:Icherisheher"},
+ {r:"az",s:2,c:1,n:"バクー旧市街（イチェリ・シェヘル）",a:"バクー",ll:[40.3660,49.8352],sc:"撮影の拠点となった城壁の旧市街。告知映像にも登場。世界遺産。",q:"Icherisheher Baku",w:"ja:城壁都市バクー、シルヴァンシャー宮殿、及び乙女の塔|en:Icherisheher"},
  {r:"az",s:2,c:1,n:"シルヴァンシャー宮殿",a:"バクー旧市街",ll:[40.3664,49.8334],sc:"第13話：エルサレム（イスラエル）とされた場面。",q:"Palace of the Shirvanshahs Baku",w:"ja:シルヴァンシャー宮殿|en:Palace of the Shirvanshahs"},
  {r:"az",s:2,c:0,n:"ヘイダル・アリエフ国際空港",a:"バクー",ll:[40.4675,50.0467],sc:"第11話：キプロスの空港の中の場面。",q:"Heydar Aliyev International Airport",w:"ja:ヘイダル・アリエフ国際空港|en:Heydar Aliyev International Airport"},
  {r:"az",s:2,c:0,n:"海辺のレストラン（ブハラ・ブルヴァル）",a:"バクー（海岸通り）",ll:[40.3640,49.8455],sc:"第12話：主人公たちが食事した海の上のレストラン。",q:"Buxara Bulvar Baku",w:"en:Baku Boulevard"},
  {r:"az",s:2,c:0,n:"フレイム・タワーズ",a:"バクー",ll:[40.3594,49.8261],sc:"第18話：架空の国の首都の高層ビル3棟。炎の形をしたバクーの名所。",q:"Flame Towers Baku",w:"ja:フレイム・タワーズ|en:Flame Towers"},
- {r:"az",s:2,c:0,n:"バクー・メディア・センター",a:"バクー（位置はおおよそ）",ll:[40.3790,49.8400],sc:"第15・16話：敵の企業の赤い巨大な彫刻、メッセージが映ったビル。",q:"Baku Media Center"},
+ {r:"az",s:2,c:0,ng:1,n:"バクー・メディア・センター",a:"バクー（位置はおおよそ）",ll:[40.3790,49.8400],sc:"第15・16話：敵の企業の赤い巨大な彫刻、メッセージが映ったビル。",q:"Baku Media Center"},
  {r:"az",s:2,c:0,n:"ラマナ城",a:"バクー市ラマナ村",ll:[40.4437,49.9782],sc:"告知映像に登場した石造りの塔。",q:"Ramana Castle Baku",w:"en:Ramana Castle"},
  {r:"az",s:2,c:1,n:"バクー地下鉄",a:"バクー",ll:[40.3800,49.8490],sc:"公式ツアーでロケ地として紹介。旧ソ連時代の重厚な駅。",q:"Baku Metro",w:"ja:バクー地下鉄|en:Baku Metro"},
  {r:"az",s:2,c:0,n:"アゼルバイジャン火力発電所",a:"ミンゲチェヴィル",ll:[40.773,47.054],sc:"第14話：敵の企業の建物の外観。",q:"Azerbaijan Thermal Power Plant Mingachevir",w:"en:Azerbaijan Thermal Power Plant"},
  {r:"az",s:2,c:0,n:"ガバラ国際空港",a:"ガバラ",ll:[40.8267,47.7125],sc:"第18・21話：架空の国の空港。主人公たちがここから脱出。",q:"Gabala International Airport",w:"en:Gabala International Airport"},
- {r:"az",s:2,c:1,n:"シェキのキャラバンサライ（隊商宿）",a:"シェキ",ll:[41.2009,47.1937],sc:"第16・20話：架空の国の「城」。奪還作戦の舞台。告知映像にも登場。今も泊まれる世界遺産。",q:"Caravanserai Sheki",w:"en:Caravanserai (Shaki)|en:Shaki, Azerbaijan|ja:シェキ"},
+ {r:"az",s:2,c:1,n:"シェキのキャラバンサライ（隊商宿）",a:"シェキ",ll:[41.2009,47.1937],sc:"第16・20話：架空の国の「城」。奪還作戦の舞台。告知映像にも登場。今も泊まれる世界遺産。",q:"Caravanserai Sheki",w:"ru:Караван-сарай (Шеки)|ja:シェキ"},
  {r:"az",s:2,c:0,n:"シェキ城塞（ハーンの宮殿）",a:"シェキ",ll:[41.2050,47.1985],sc:"第20話：車が入っていった宮殿跡。",q:"Sheki Khan Palace",w:"en:Palace of Shaki Khans"},
- {r:"az",s:2,c:0,n:"シェキのジュマ・モスク",a:"シェキ（位置はおおよそ）",ll:[41.1968,47.1708],sc:"第15話：見張りがいた塔（ミナレット）。",q:"Juma Mosque Sheki",w:"en:Juma Mosque (Shaki)"},
- {r:"az",s:2,c:1,n:"シャマヒのジュマ・モスク",a:"シャマヒ",ll:[40.6303,48.6416],sc:"公式ツアーでロケ地として紹介。第19・21話の情報屋の屋敷の中や検問所の場面とする情報もある。743年創建とされるアゼルバイジャン最古のモスク。",q:"Juma Mosque Shamakhi",w:"en:Juma Mosque (Shamakhi)"},
+ {r:"az",s:2,c:0,ng:1,n:"シェキのジュマ・モスク",a:"シェキ（位置はおおよそ）",ll:[41.1968,47.1708],sc:"第15話：見張りがいた塔（ミナレット）。",q:"Juma Mosque Sheki",w:"en:Juma Mosque (Shaki)"},
+ {r:"az",s:2,c:1,n:"シャマヒのジュマ・モスク",a:"シャマヒ",ll:[40.6303,48.6416],sc:"公式ツアーでロケ地として紹介。第19・21話の情報屋の屋敷の中や検問所の場面とする情報もある。743年創建とされるアゼルバイジャン最古のモスク。",q:"Juma Mosque Shamakhi",w:"en:Juma Mosque of Shamakhi"},
 
  // --- タイ（シーズン2） ---
  {r:"th",s:2,c:0,n:"マンダリン・オリエンタル・バンコク",a:"バンコク",ll:[13.7236,100.5145],sc:"第12話：主人公が逃げ出した川沿いのレストラン。",q:"Mandarin Oriental Bangkok",w:"en:Mandarin Oriental, Bangkok"},
- {r:"th",s:2,c:0,n:"ザ・サイアム（ホテル）",a:"バンコク",ll:[13.7843,100.5043],sc:"第12話：主人公たちが泊まったホテル。",q:"The Siam Hotel Bangkok"},
+ {r:"th",s:2,c:0,ng:1,n:"ザ・サイアム（ホテル）",a:"バンコク",ll:[13.7843,100.5043],sc:"第12話：主人公たちが泊まったホテル。",q:"The Siam Hotel Bangkok"},
  {r:"th",s:2,c:0,n:"ヤワラート（中華街）",a:"バンコク",ll:[13.7398,100.5094],sc:"第16話：北京の場面として撮影。",q:"Yaowarat Bangkok",w:"ja:ヤワラート|en:Yaowarat Road"},
  {r:"th",s:2,c:0,n:"バンサライ桟橋",a:"チョンブリー県（パタヤ近く）",ll:[12.758,100.903],sc:"第12話：主人公たちが船に乗った桟橋。",q:"Bang Saray Pier"},
 
@@ -347,7 +347,7 @@ const LOCS = [
  {r:"jp",s:12,c:0,n:"神田明神",a:"東京都千代田区",ll:[35.7020,139.7679],sc:"シーズン1第3話：主人公が参拝する神社。シーズン2第23話：仲間が主人公を待った門。",q:"神田明神",w:"ja:神田神社"},
  {r:"jp",s:12,c:0,n:"布多天神社",a:"東京都調布市",ll:[35.6545,139.5437],sc:"シーズン1第5話：主人公が参拝した神社。シーズン2第17話：秘密組織の合図（赤い饅頭）が見つかった神社。",q:"布多天神社",w:"ja:布多天神社"},
  {r:"jp",s:12,c:0,n:"深大寺",a:"東京都調布市",ll:[35.6706,139.5585],sc:"シーズン1第5話・シーズン2第17話：秘密組織の司令と会う門前の茶屋。",q:"深大寺",w:"ja:深大寺"},
- {r:"jp",s:1,c:0,n:"丸紅東京本社",a:"東京都千代田区",ll:[35.6911,139.7577],sc:"シーズン1：主人公が勤める商社のビル。",q:"丸紅 東京本社"},
+ {r:"jp",s:1,c:0,ng:1,n:"丸紅東京本社",a:"東京都千代田区",ll:[35.6911,139.7577],sc:"シーズン1：主人公が勤める商社のビル。",q:"丸紅 東京本社"},
  {r:"jp",s:2,c:0,n:"日本橋三越本店",a:"東京都中央区",ll:[35.6858,139.7730],sc:"シーズン2第11話：主人公と刑事が話したアトリウム。",q:"日本橋三越本店",w:"ja:三越日本橋本店"},
  {r:"jp",s:12,c:0,n:"ホテルニューオータニ",a:"東京都千代田区",ll:[35.6801,139.7341],sc:"シーズン1第10話：政治家の一家が避難した客室。シーズン2第11話にも登場。",q:"ホテルニューオータニ東京",w:"ja:ホテルニューオータニ"},
  {r:"jp",s:1,c:0,n:"多摩川台公園",a:"東京都大田区",ll:[35.5871,139.6727],sc:"シーズン1第10話：政治家の家が建つ高台。",q:"多摩川台公園",w:"ja:多摩川台公園"},
@@ -355,13 +355,13 @@ const LOCS = [
  {r:"jp",s:1,c:0,n:"千葉大学医学部附属病院",a:"千葉県千葉市",ll:[35.6010,140.1375],sc:"シーズン1第3話：医師のヒロインが勤める病院。",q:"千葉大学医学部附属病院",w:"ja:千葉大学医学部附属病院"},
  {r:"jp",s:1,c:0,n:"横浜中華街",a:"神奈川県横浜市",ll:[35.4428,139.6466],sc:"シーズン1第5話：主人公たちが食事した中華料理店。",q:"横浜中華街 状元樓",w:"ja:横浜中華街"},
  {r:"jp",s:1,c:0,n:"牛久シャトー",a:"茨城県牛久市",ll:[35.9748,140.1396],sc:"シーズン1第8話：主人公が適性試験を受けた部屋。",q:"牛久シャトー",w:"ja:牛久シャトー"},
- {r:"jp",s:1,c:0,n:"群馬県庁昭和庁舎",a:"群馬県前橋市",ll:[36.3907,139.0608],sc:"シーズン1第5話：映像の復元を頼んだ軍の施設。",q:"群馬県庁昭和庁舎",w:"ja:群馬県庁昭和庁舎|ja:群馬県庁"},
+ {r:"jp",s:1,c:0,ng:1,n:"群馬県庁昭和庁舎",a:"群馬県前橋市",ll:[36.3907,139.0608],sc:"シーズン1第5話：映像の復元を頼んだ軍の施設。",q:"群馬県庁昭和庁舎",w:"ja:群馬県庁昭和庁舎"},
  {r:"jp",s:2,c:0,n:"ロックハート城",a:"群馬県高山村",ll:[36.6130,138.9950],sc:"シーズン2第18話：主人公の仲間たちが訪れた城。",q:"ロックハート城",w:"ja:ロックハート城"},
- {r:"jp",s:2,c:1,n:"行田市総合公園",a:"埼玉県行田市",ll:[36.1330,139.4560],sc:"シーズン2第15話：主人公の父の葬儀。エキストラ約4000人の大ロケ。",q:"行田市総合公園",w:"ja:行田市"},
+ {r:"jp",s:2,c:1,np:1,n:"行田市総合公園",a:"埼玉県行田市",ll:[36.1330,139.4560],sc:"シーズン2第15話：主人公の父の葬儀。エキストラ約4000人の大ロケ。",q:"行田市総合公園",w:"ja:行田市"},
  {r:"jp",s:2,c:0,n:"大谷資料館（大谷石地下採掘場跡）",a:"栃木県宇都宮市",ll:[36.6017,139.8252],sc:"シーズン2第15話：秘密組織の地下の会議室。第23話：人が捕らえられていた地下。",q:"大谷資料館",w:"ja:大谷資料館|ja:大谷石"},
  {r:"jp",s:1,c:0,n:"愛知県庁本庁舎",a:"愛知県名古屋市",ll:[35.1803,136.9065],sc:"シーズン1第2話：架空の国にある日本大使館の部屋。",q:"愛知県庁本庁舎",w:"ja:愛知県庁舎"},
  {r:"jp",s:12,c:0,n:"豊橋駅周辺",a:"愛知県豊橋市",ll:[34.7630,137.3820],sc:"シーズン1第4・6話：尾行の場面。シーズン2第11話では豊橋市民病院も登場。",q:"豊橋駅",w:"ja:豊橋駅"},
- {r:"jp",s:2,c:1,n:"岩村城下町",a:"岐阜県恵那市",ll:[35.3644,137.4452],sc:"シーズン2第11話：車が走った城下町。",q:"岩村城下町",w:"ja:岩村城|ja:岩村町 (岐阜県)"},
+ {r:"jp",s:2,c:1,n:"岩村城下町",a:"岐阜県恵那市",ll:[35.3644,137.4452],sc:"シーズン2第11話：車が走った城下町。",q:"岩村城下町",w:"ja:岩村町本通り|ja:岩村城"},
  {r:"jp",s:2,c:0,n:"岐阜県庁",a:"岐阜県岐阜市",ll:[35.3912,136.7224],sc:"シーズン2第12・14・16話：海外の屋敷や北京の大使館の部屋などに化けた庁舎。",q:"岐阜県庁",w:"ja:岐阜県庁舎|ja:岐阜県庁"},
  {r:"jp",s:2,c:0,n:"セラミックパークMINO",a:"岐阜県多治見市",ll:[35.3470,137.1490],sc:"シーズン2第14話：敵の組織の拠点の入口。",q:"セラミックパークMINO",w:"ja:セラミックパークMINO"},
  {r:"jp",s:2,c:0,n:"米子鬼太郎空港",a:"鳥取県境港市",ll:[35.4922,133.2364],sc:"シーズン2第12話：浜松空港の出国審査場として。",q:"米子鬼太郎空港",w:"ja:米子空港"},
@@ -388,7 +388,7 @@ const TOKYO = {t:[5.4,6.1,9.4,14.3,18.8,21.9,25.7,26.9,23.3,18.0,12.5,7.7], p:[5
 const C = {
  mn:{
   name:"モンゴル", en:"Mongolia", flag:"mn", color:"#f47230",
-  hero:["ja:スフバートル広場|en:Sükhbaatar Square","en:Khongoryn Els|en:Gobi Desert"],
+  hero:["en:Sükhbaatar Square|ja:スフバートル広場","en:Khongoryn Els|en:Gobi Desert"],
   wiki:[["国","ja:モンゴル国"],["首都","ja:ウランバートル"],["言語","ja:モンゴル語"],["遊牧","ja:遊牧民"],["ゲル","ja:ゲル"],["ナーダム","ja:ナーダム"]],
   basic:[
    ["正式名称","モンゴル国"],
@@ -420,7 +420,7 @@ const C = {
    ["暮らしの特色","人口よりはるかに多い家畜を飼う遊牧が伝統。今は国民の約半分が首都に住み、都市への人口集中が課題"]
   ],
   spots:[
-   {n:"スフバートル広場",d:"ウランバートルの中心。国会議事堂とチンギス・ハーン像。",q:"Sukhbaatar Square Ulaanbaatar",w:"ja:スフバートル広場|en:Sükhbaatar Square"},
+   {n:"スフバートル広場",d:"ウランバートルの中心。国会議事堂とチンギス・ハーン像。",q:"Sukhbaatar Square Ulaanbaatar",w:"en:Sükhbaatar Square|ja:スフバートル広場"},
    {n:"ガンダン寺",d:"モンゴル仏教の中心となる大寺院。巨大な観音像がある。",q:"Gandantegchinlen Monastery",w:"ja:ガンダン寺|en:Gandantegchinlen Monastery"},
    {n:"チンギス・ハーン騎馬像",d:"首都から東へ約54km。高さ40mのステンレス製で、世界最大の騎馬像。",q:"Genghis Khan Equestrian Statue",w:"ja:チンギス・ハーン騎馬像|en:Genghis Khan Equestrian Statue"},
    {n:"テレルジ国立公園",d:"首都から車で約1〜2時間。奇岩と草原、ゲルに泊まれる。",q:"Gorkhi-Terelj National Park",w:"ja:テレルジ国立公園|en:Gorkhi-Terelj National Park"},
@@ -499,7 +499,7 @@ const C = {
    {n:"ベシュバルマク",d:"ゆでた肉と平たい麺の料理。「5本の指」という意味で、手で食べたことから。",w:"ja:ベシュバルマク|en:Beshbarmak"},
    {n:"バウルサク",d:"ふわふわの揚げパン。お祝いの席に欠かせない。",w:"ja:バウルサク|en:Baursak"},
    {n:"クムス（馬乳酒）",d:"馬の乳を発酵させた飲み物。",w:"ja:馬乳酒|en:Kumis"},
-   {n:"カズ",d:"馬肉のソーセージ。",w:"en:Kazy"},
+   {n:"カズ",d:"馬肉のソーセージ。薄く切って、お祝いの席で出される。",w:"kk:Қазы (тағам)|ja:馬肉"},
    {n:"リンゴ",d:"アルマティ周辺はリンゴの原産地とされ、野生のリンゴの森がある。",w:"en:Malus sieversii"}
   ],
   japan:[
@@ -553,21 +553,21 @@ const C = {
    ["資源の運び方","BTCパイプラインで、ジョージア・トルコを通って地中海まで石油を運ぶ（ロシアを通らないルート）"]
   ],
   spots:[
-   {n:"バクー旧市街（城壁都市）",d:"城壁に囲まれた旧市街。乙女の塔とシルヴァンシャー宮殿。",q:"Icherisheher Baku",wh:1,w:"ja:イチェリ・シェヘル|en:Icherisheher"},
+   {n:"バクー旧市街（城壁都市）",d:"城壁に囲まれた旧市街。乙女の塔とシルヴァンシャー宮殿。",q:"Icherisheher Baku",wh:1,w:"ja:城壁都市バクー、シルヴァンシャー宮殿、及び乙女の塔|en:Icherisheher"},
    {n:"乙女の塔",d:"旧市街のシンボルの円い塔。いつ何のために建てられたかは謎が多い。",q:"Maiden Tower Baku",wh:1,w:"ja:乙女の塔 (バクー)|en:Maiden Tower (Baku)"},
    {n:"ゴブスタン",d:"石器時代の岩絵がたくさん残る。近くに泥火山も。",q:"Gobustan National Park",wh:1,w:"ja:ゴブスタン|en:Gobustan National Park"},
    {n:"ヤナルダグ（燃える山）",d:"地下の天然ガスが燃え続ける丘。",q:"Yanar Dag",w:"ja:ヤナル・ダグ|en:Yanar Dag"},
-   {n:"ヘイダル・アリエフ・センター",d:"曲線だけでできた白い建物（建築家ザハ・ハディド）。",q:"Heydar Aliyev Center",w:"ja:ヘイダル・アリエフ・センター|en:Heydar Aliyev Center"},
+   {n:"ヘイダル・アリエフ・センター",d:"曲線だけでできた白い建物（建築家ザハ・ハディド）。",q:"Heydar Aliyev Center",w:"en:Heydar Aliyev Center|ja:ヘイダル・アリエフ・センター"},
    {n:"フレイム・タワーズ",d:"炎の形の3本の高層ビル。夜は全面が炎のように光る。",q:"Flame Towers Baku",w:"ja:フレイム・タワーズ|en:Flame Towers"},
    {n:"シェキ（ハーンの宮殿・キャラバンサライ）",d:"シルクロードの宿場町。くぎを使わず色ガラスを組んだ窓が美しい。",q:"Sheki Khan Palace",wh:1,w:"en:Palace of Shaki Khans|ja:シェキ"},
-   {n:"シャマヒのジュマ・モスク",d:"743年創建とされる国内最古のモスク。",q:"Juma Mosque Shamakhi",w:"en:Juma Mosque (Shamakhi)"}
+   {n:"シャマヒのジュマ・モスク",d:"743年創建とされる国内最古のモスク。",q:"Juma Mosque Shamakhi",w:"en:Juma Mosque of Shamakhi"}
   ],
   food:[
-   {n:"プロフ",d:"サフランで色づけたピラフ。生地で包んで焼く「シャー・プロフ」はごちそう。",w:"en:Shah pilaf|ja:ピラフ"},
+   {n:"プロフ",d:"サフランで色づけたピラフ。生地で包んで焼く「シャー・プロフ」はごちそう。",w:"az:Şah plov|ja:ピラフ"},
    {n:"ドルマ",d:"ブドウの葉などで肉と米を包んだ料理。",w:"ja:ドルマ|en:Dolma"},
    {n:"ピティ",d:"シェキ名物。羊肉とひよこ豆を小さな壺で煮込んだスープ。",w:"en:Piti (food)"},
    {n:"ケバブ",d:"ひき肉や羊肉の串焼き。",w:"en:Lula kebab|ja:ケバブ"},
-   {n:"紅茶",d:"くびれたグラス（アルムドゥ）で、ジャムや砂糖と一緒に飲む。",w:"en:Armudu|en:Tea in Azerbaijan"}
+   {n:"紅茶",d:"くびれたグラス（アルムドゥ）で、ジャムや砂糖と一緒に飲む。",w:"az:Armudu stəkan|en:Armudu"}
   ],
   japan:[
    "1992年に外交関係を結ぶ。2000年に日本大使館、2005年に在日アゼルバイジャン大使館が開設。",
@@ -632,7 +632,7 @@ function hlStyle(id){ const h=HL[id], det=isDetail();
 function popupHTML(L){
   return `<div class="pop-title">${L.n}</div>
   <div class="pop-area">${REG[L.r].label}・${L.a}</div>
-  <figure class="ph pop" data-w="${L.w||''}" data-ll="${L.ll[0]},${L.ll[1]}"></figure>
+  ${L.np?'':`<figure class="ph pop" data-w="${L.w||''}" ${L.ng?'':`data-ll="${L.ll[0]},${L.ll[1]}"`}></figure>`}
   <div class="pop-scene">${L.sc}</div>
   <span class="badge">${seasonText(L.s)}</span><span class="badge ${L.c?'sure':''}">${L.c?'公式・報道':'まとめサイト'}</span><br>
   ${gm(L.q,'Googleマップで開く')}${wk(L.w)}`;
@@ -925,7 +925,7 @@ function renderCyr(){
     <h2 style="margin-top:0">キリル文字ってなに？</h2>
     <p>ロシア語などを書くための文字です。9〜10世紀ごろ、今のブルガリアのあたりで、<b>ギリシャ文字</b>をもとに作られました。名前は、スラブ人にキリスト教を伝えた宣教師「キュリロス（キリル）」にちなみます。</p>
     <p>いまはロシア、ウクライナ、ベラルーシ、ブルガリア、セルビアなどのほか、ソ連と関係が深かった<b>モンゴル・カザフスタン・キルギス・タジキスタン</b>などでも使われています。</p>
-    <div class="hero">${ph('ja:キリル文字|en:Cyrillic script')}${ph('ja:モンゴル文字|en:Mongolian script')}</div>
+    <div class="hero">${ph('ja:キュリロスとメトディオス|en:Saints Cyril and Methodius')}${ph('ja:モンゴル文字|en:Mongolian script')}</div>
     <div class="wlinks">Wikipediaで調べる：${wk('ja:キリル文字','キリル文字')}${wk('ja:ロシア語アルファベット','ロシア語のアルファベット')}${wk('ja:モンゴル文字','モンゴル文字')}${wk('ja:カザフ語','カザフ語')}${wk('ja:アゼルバイジャン語','アゼルバイジャン語')}${wk('ja:ギリシア文字','ギリシャ文字')}</div>
   </div>
 
