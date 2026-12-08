@@ -140,6 +140,15 @@ details.tbl td,details.tbl th{border:1px solid var(--line);padding:3px 6px;text-
 table.tl{border-collapse:collapse;width:100%;font-size:.92rem}
 table.tl th,table.tl td{border:1px solid var(--line);padding:6px 8px;vertical-align:top;text-align:left}
 table.tl th{background:#faf9f6;white-space:nowrap}
+table.greet{border-collapse:collapse;min-width:820px;width:100%;font-size:.92rem;background:#fff}
+table.greet th,table.greet td{border:1px solid var(--line);padding:7px 8px;vertical-align:top;text-align:left}
+table.greet thead th{background:#f3f1ec;font-size:.9rem}
+table.greet tbody th{background:#faf9f6;white-space:nowrap}
+table.greet .w{display:block;font-family:"Times New Roman","Noto Serif",serif;font-size:1.08rem;font-weight:700;color:#1f1f1f}
+table.greet .k{display:block;color:#5d5d5d;font-size:.86rem}
+table.greet td.ru{background:#fafafa}
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.jump a{background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;text-decoration:none;font-size:.9rem;font-weight:600}
 /* クイズ */
 .qbox{max-width:720px}
 .qnum{color:var(--ink2);font-size:.9rem}
@@ -163,7 +172,7 @@ footer{max-width:1100px;margin:0 auto;padding:0 12px 30px;font-size:.82rem;color
 <nav class="tabs" id="tabs">
   <button data-tab="map" class="on">ロケ地マップ</button>
   <button data-tab="country">3か国を知る</button>
-  <button data-tab="cyr">キリル文字</button>
+  <button data-tab="cyr">文字とことば</button>
   <button data-tab="compare">比べてみよう</button>
   <button data-tab="quiz">クイズ</button>
 </nav>
@@ -828,6 +837,22 @@ const READ=[
  ["ҚАЗАҚСТАН","カザクスタン（カザフスタン）","カザフ語"],["РАҚМЕТ","ラクメット（ありがとう）","カザフ語"]
 ];
 const CATN={same:"同じ",trap:"だまし",greek:"ギリシャ",new:"独自"};
+// あいさつ [日本語, [モンゴル語, 読み], [カザフ語, 読み], [アゼルバイジャン語, 読み], [ロシア語, 読み]]
+const GREET=[
+ ["こんにちは（ていねい）",["Сайн байна уу?","サエン・バエノー"],["Сәлеметсіз бе?","サレメトスィズ・ベ"],["Salam","サラーム"],["Здравствуйте","ズドラーストヴィチェ"]],
+ ["やあ（友だち同士）",["Сайн уу?","サエノー"],["Сәлем","サレム"],["Salam","サラーム"],["Привет","プリヴェート"]],
+ ["おはよう",["Өглөөний мэнд","ウグルーニー・メンド"],["Қайырлы таң","カユルル・タン"],["Sabahınız xeyir","サバフヌズ・ヘイル"],["Доброе утро","ドーブラエ・ウートラ"]],
+ ["ありがとう",["Баярлалаа","バヤルララー"],["Рақмет","ラクメット"],["Təşəkkür edirəm","テシェッキュル・エディレム"],["Спасибо","スパスィーバ"]],
+ ["さようなら",["Баяртай","バヤルタイ"],["Сау болыңыз","サウ・ボルンズ"],["Sağ olun","サーオルン"],["До свидания","ダスヴィダーニヤ"]],
+ ["はい／いいえ",["Тийм／Үгүй","ティーム／ウグイ"],["Иә／Жоқ","イエ／ジョク"],["Bəli／Xeyr","ベリ／ヘイル"],["Да／Нет","ダー／ニェット"]],
+ ["お元気ですか？",["Сайн байна уу?","サエン・バエノー"],["Қалыңыз қалай?","カルンズ・カライ"],["Necəsiniz?","ネジェスィニズ"],["Как дела?","カーク・ジェラー"]],
+ ["元気です",["Сайн","サエン"],["Жақсы","ジャクスィ"],["Yaxşıyam","ヤフシュヤム"],["Хорошо","ハラショー"]],
+ ["すみません",["Уучлаарай","オーチラーライ"],["Кешіріңіз","ケシリンズ"],["Bağışlayın","バーシュラユン"],["Извините","イズヴィニーチェ"]],
+ ["私の名前は〇〇です",["Миний нэрийг 〇〇 гэдэг","ミニー・ネリーグ 〇〇 ゲデグ"],["Менің атым 〇〇","メニン・アトゥム 〇〇"],["Mənim adım 〇〇","メニム・アドゥム 〇〇"],["Меня зовут 〇〇","ミニャー・ザヴート 〇〇"]],
+ ["私は日本人です",["Би Япон хүн","ビー・ヤポン・フン"],["Мен жапонмын","メン・ジャポンムン"],["Mən yaponam","メン・ヤポナム"],["Я японец／Я японка","ヤー・イポーニェツ（男性）／ヤー・イポーンカ（女性）"]],
+ ["おいしい！",["Амттай","アムトタイ"],["Дәмді","ダムディ"],["Dadlıdır","ダドルドゥル"],["Вкусно","フクースナ"]]
+];
+const TURKIC=[["1",["бір","ビル"],["bir","ビル"]],["2",["екі","イェキ"],["iki","イキ"]],["3",["үш","ウシュ"],["üç","ユチ"]],["水",["су","ス"],["su","ス"]],["月（空の）",["ай","アイ"],["ay","アイ"]],["母",["ана","アナ"],["ana","アナ"]]];
 let ruVoice=null;
 function findVoice(){ if(!('speechSynthesis' in window)) return; ruVoice=speechSynthesis.getVoices().find(v=>/^ru/i.test(v.lang))||null;
   document.querySelectorAll('.say').forEach(b=>b.hidden=!ruVoice);
@@ -872,7 +897,8 @@ function letterCard(r){
 function renderCyr(){
   const body=document.getElementById('cyrBody');
   body.innerHTML=`
-  <div class="card">
+  <div class="jump"><a href="#sec-moji">キリル文字</a><a href="#ltGrid">33文字の表</a><a href="#sec-name">名前を書こう</a><a href="#sec-greet">あいさつ・ことば</a></div>
+  <div class="card" id="sec-moji">
     <h2 style="margin-top:0">キリル文字ってなに？</h2>
     <p>ロシア語などを書くための文字です。9〜10世紀ごろ、今のブルガリアのあたりで、<b>ギリシャ文字</b>をもとに作られました。名前は、スラブ人にキリスト教を伝えた宣教師「キュリロス（キリル）」にちなみます。</p>
     <p>いまはロシア、ウクライナ、ベラルーシ、ブルガリア、セルビアなどのほか、ソ連と関係が深かった<b>モンゴル・カザフスタン・キルギス・タジキスタン</b>などでも使われています。</p>
@@ -931,7 +957,7 @@ function renderCyr(){
     <div class="flip">${READ.map(([w,a,lg])=>`<button><span class="q">${w}</span><span class="h">${lg}・押して答え</span><span class="a">${a}<br><small style="font-weight:400;color:#666">${lg}</small></span></button>`).join('')}</div>
   </div>
 
-  <div class="card namebox">
+  <div class="card namebox" id="sec-name">
     <h3 style="margin-top:0">自分の名前をキリル文字で書いてみよう</h3>
     <p class="lead">ひらがなかカタカナで入力してください（例：さとう はなこ）。ロシアで日本の名前を書くときの方法（ポリワノフ式）を簡単にしたものです。</p>
     <input id="nameIn" placeholder="ひらがな・カタカナで入力" value="さとう はなこ">
@@ -943,7 +969,33 @@ function renderCyr(){
     <h3 style="margin-top:0">おまけ：アゼルバイジャンのラテン文字</h3>
     <p class="lead">アゼルバイジャン語はアルファベット（ラテン文字）で書きますが、英語とちがう読み方の文字があります。トルコ語の文字とよく似ています。</p>
     <table class="data">${AZ_LAT.map(([l,s,ex,m])=>`<tr><th style="width:18%;font-size:1.2rem;font-family:'Times New Roman',serif">${l}</th><td><b>${s}</b>　例：<span style="font-family:'Times New Roman',serif;font-weight:700;font-size:1.05rem">${ex}</span> ＝ ${m}</td></tr>`).join('')}</table>
-    <p class="lead" style="margin-top:8px">あいさつ：<b>Salam</b>（サラーム＝こんにちは）、<b>Təşəkkür edirəm</b>（テシェッキュル・エディレム＝ありがとう）</p>
+  </div>
+
+  <div class="card" id="sec-greet">
+    <h2 style="margin-top:0">あいさつ・かんたんなことば</h2>
+    <p class="lead">3か国のことばと、3か国でも広く通じるロシア語をくらべてみましょう。カタカナはだいたいの音です。モンゴル語・カザフ語・ロシア語はキリル文字、アゼルバイジャン語はラテン文字で書きます。</p>
+    <div class="cmp-wrap"><table class="greet">
+      <thead><tr><th>日本語</th><th><span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#f47230;margin-right:5px"></span>モンゴル語</th><th><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#6a4ce2;margin-right:5px"></span>カザフ語</th><th><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#00b894;margin-right:5px"></span>アゼルバイジャン語</th><th>ロシア語（参考）</th></tr></thead>
+      <tbody>${GREET.map(([ja,...ls])=>`<tr><th>${ja}</th>${ls.map((x,i)=>`<td class="${i===3?'ru':''}"><span class="w">${x[0]}</span><span class="k">${x[1]}</span>${i===3?`<button class="say" hidden data-say="${x[0].split('／')[0]}" title="発音を聞く">🔊</button>`:''}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div>
+    <p class="lead" style="margin-top:6px">ロシア語の🔊は、端末にロシア語の音声が入っているときだけ表示されます。</p>
+
+    <h3>ことばの豆知識</h3>
+    <ul class="tight">
+      <li><b>モンゴル語の「こんにちは」は「元気ですか？」と同じ言葉。</b>「サエン・バエノー（元気ですか）」と聞かれたら「サエン（元気です）」と答えます。</li>
+      <li><b>カザフ語の「さようなら」は「健康でいてね」という意味。</b>サウ（健康な）＋ボルンズ（いてください）。</li>
+      <li><b>アゼルバイジャン語の「サーオル（ン）」は「ありがとう」にも「さようなら」にもなります。</b>どちらの意味かは場面で決まります。</li>
+      <li><b>ていねいな言い方と友だち言葉がある。</b>カザフ語では友だちには「サレム」、年上の人や初めて会う人には「サレメトスィズ・ベ」。日本語の敬語と同じような使い分けです。</li>
+      <li><b>モンゴル語は日本語と語順が同じ。</b>「私は 日本人 です」のように、主語＋目的語＋述語の順に並びます。</li>
+    </ul>
+
+    <h3>カザフ語とアゼルバイジャン語は親せきの言葉（テュルク系）</h3>
+    <p class="lead">文字はちがいますが、似ている言葉がたくさんあります。トルコ語やウズベク語も同じ仲間です。</p>
+    <div class="cmp-wrap"><table class="greet" style="min-width:420px">
+      <thead><tr><th>日本語</th><th>カザフ語（キリル文字）</th><th>アゼルバイジャン語（ラテン文字）</th></tr></thead>
+      <tbody>${TURKIC.map(([ja,k,a])=>`<tr><th>${ja}</th><td><span class="w">${k[0]}</span><span class="k">${k[1]}</span></td><td><span class="w">${a[0]}</span><span class="k">${a[1]}</span></td></tr>`).join('')}</tbody>
+    </table></div>
+    <div class="wlinks" style="margin-top:8px">Wikipediaで調べる：${wk('ja:テュルク諸語','テュルク諸語')}${wk('ja:モンゴル語','モンゴル語')}${wk('ja:カザフ語','カザフ語')}${wk('ja:アゼルバイジャン語','アゼルバイジャン語')}${wk('ja:ロシア語','ロシア語')}</div>
   </div>`;
   let cat='all';
   const grid=document.getElementById('ltGrid');
@@ -957,6 +1009,7 @@ function renderCyr(){
   const inp=document.getElementById('nameIn'), out=document.getElementById('nameOut');
   const upd=()=>out.textContent=kana2cyr(inp.value.trim());
   inp.addEventListener('input',upd); upd();
+  findVoice();
 }
 renderCyr();
 
