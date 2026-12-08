@@ -160,7 +160,7 @@ footer a{color:#1a5fb4}
 
 <footer>
   <p><b>出典・注意</b>：国のデータは外務省「各国・地域情勢 基礎データ」（モンゴル・カザフスタン・アゼルバイジャン）、IMF、各国統計局の数値をもとにしています。首都の気候はWikipedia掲載の1991〜2020年平年値、東京は気象庁の1991〜2020年平年値です。ロケ地は報道（プレジデント・オンライン、週刊女性PRIME、文春オンライン、阪急交通社の公式ツアー案内ほか）と、ロケ地まとめサイト（<a href="https://ciatr.jp/topics/339182" target="_blank" rel="noopener">ciatr</a>ほか）の情報をもとにしています。「まとめサイト」の印がある場所は、映像から特定・推測されたもので公式発表ではありません。地図上のピンの位置は目安です。ドラマの番組名・画像は使っていません。</p>
-  <p>地図：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>　国旗画像：flagcdn.com</p>
+  <p>地図：© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors　国旗画像：flagcdn.com</p>
 </footer>
 <div class="tip" id="tip"></div>
 
@@ -470,8 +470,8 @@ function popupHTML(L){
 }
 function initMap(){
   map = L.map('map',{worldCopyJump:true}).setView([42,95],3);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{
-    attribution:'&copy; OpenStreetMap contributors &copy; CARTO',subdomains:'abcd',maxZoom:19
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',maxZoom:19
   }).addTo(map);
   LOCS.forEach((Lc,i)=>{
     const m = L.circleMarker(Lc.ll,{radius:8,color:'#ffffff',weight:2,fillColor:colorOf(Lc.r),fillOpacity:.95})
