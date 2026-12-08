@@ -66,7 +66,8 @@ figure.ph.done{aspect-ratio:auto;background:none}
 figure.ph img{display:block;width:100%;height:auto;max-height:260px;object-fit:contain;background:#f1eee8;border-radius:8px}
 figure.ph figcaption{font-size:11px;color:#777;margin-top:2px}
 figure.ph figcaption a{color:#777}
-figure.ph.pop img{max-height:150px}
+figure.ph.pop{aspect-ratio:auto;min-height:60px}
+figure.ph.pop img{max-height:160px}
 .hero{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .hero figure.ph img{max-height:220px;height:220px}
 @media (max-width:600px){.hero figure.ph img{height:150px}}
@@ -263,20 +264,40 @@ async function wikiFetch(lang,titles){
     }catch(e){ chunk.forEach(t=>{ if(!((lang+':'+t) in WCACHE)) WCACHE[lang+':'+t]=undefined; }); }
   }
 }
+// 座標の近く（1km以内）にあるWikipedia記事の写真をさがす（地図やロゴのSVGは除く）
+async function geoPhoto(lat,lon){
+  for(const lang of ['ja','en']){
+    const key=`geo:${lang}:${lat},${lon}`;
+    if(!(key in WCACHE)){
+      try{
+        const url=`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=geosearch&ggscoord=${lat}%7C${lon}&ggsradius=1000&ggslimit=15&prop=pageimages%7Ccoordinates&piprop=thumbnail%7Cname&pithumbsize=640`;
+        const j=await (await fetch(url)).json();
+        const d=(p)=>{const c=(p.coordinates||[])[0]; if(!c) return 1e9; const dy=c.lat-lat, dx=(c.lon-lon)*Math.cos(lat*Math.PI/180); return dx*dx+dy*dy;};
+        const pages=Object.values((j.query||{}).pages||{}).filter(p=>p.thumbnail && p.pageimage && !/\.svg$/i.test(p.pageimage)).sort((a,b)=>d(a)-d(b));
+        WCACHE[key]= pages.length?{title:pages[0].title,thumb:pages[0].thumbnail.source,file:pages[0].pageimage,near:true}:null;
+      }catch(e){ WCACHE[key]=null; }
+    }
+    if(WCACHE[key]) return {...WCACHE[key],lang};
+  }
+  return null;
+}
 async function loadPhotos(root){
-  const els=[...root.querySelectorAll('figure.ph[data-w]:not([data-done])')];
+  const els=[...root.querySelectorAll('figure.ph:not([data-done])')];
   if(!els.length) return;
   const by={};
-  els.forEach(el=>parseW(el.dataset.w).forEach(([l,t])=>{(by[l]=by[l]||new Set()).add(t)}));
+  els.forEach(el=>{ if(el.dataset.w) parseW(el.dataset.w).forEach(([l,t])=>{(by[l]=by[l]||new Set()).add(t)}); });
   await Promise.all(Object.entries(by).map(([l,s])=>wikiFetch(l,[...s])));
-  els.forEach(el=>{
+  await Promise.all(els.map(async el=>{
     el.dataset.done=1;
     let hit=null;
-    for(const [l,t] of parseW(el.dataset.w)){const r=WCACHE[l+':'+t]; if(r){hit={...r,lang:l};break;}}
+    if(el.dataset.w) for(const [l,t] of parseW(el.dataset.w)){const r=WCACHE[l+':'+t]; if(r){hit={...r,lang:l};break;}}
+    if(!hit && el.dataset.ll){ const [la,lo]=el.dataset.ll.split(',').map(Number); hit=await geoPhoto(la,lo); }
     if(!hit){ el.style.display='none'; return; }
     el.classList.add('done');
-    el.innerHTML=`<img src="${hit.thumb}" alt="${hit.title}" loading="lazy"><figcaption>写真：<a href="https://${hit.lang}.wikipedia.org/wiki/File:${encodeURIComponent(hit.file)}" target="_blank" rel="noopener">Wikimedia Commons</a>（作者・ライセンスはリンク先）</figcaption>`;
-  });
+    const file=`<a href="https://${hit.lang}.wikipedia.org/wiki/File:${encodeURIComponent(hit.file)}" target="_blank" rel="noopener">Wikimedia Commons</a>`;
+    el.innerHTML=`<img src="${hit.thumb}" alt="${hit.title}" loading="lazy"><figcaption>`+
+      (hit.near ? `付近の写真：<a href="https://${hit.lang}.wikipedia.org/wiki/${encodeURIComponent(hit.title)}" target="_blank" rel="noopener">${hit.title}</a>（${file}）` : `写真：${file}（作者・ライセンスはリンク先）`)+`</figcaption>`;
+  }));
 }
 
 /* ================= データ：ロケ地 ================= */
@@ -611,7 +632,7 @@ function hlStyle(id){ const h=HL[id], det=isDetail();
 function popupHTML(L){
   return `<div class="pop-title">${L.n}</div>
   <div class="pop-area">${REG[L.r].label}・${L.a}</div>
-  ${ph(L.w,'pop')}
+  <figure class="ph pop" data-w="${L.w||''}" data-ll="${L.ll[0]},${L.ll[1]}"></figure>
   <div class="pop-scene">${L.sc}</div>
   <span class="badge">${seasonText(L.s)}</span><span class="badge ${L.c?'sure':''}">${L.c?'公式・報道':'まとめサイト'}</span><br>
   ${gm(L.q,'Googleマップで開く')}${wk(L.w)}`;
@@ -652,12 +673,12 @@ function initMap(){
   [["ウランバートル（モンゴルの首都）",[47.9186,106.9177]],["アスタナ（カザフスタンの首都）",[51.1694,71.4491]],["バクー（アゼルバイジャンの首都）",[40.4093,49.8671]],["東京",[35.6812,139.7671]]]
    .forEach(([nm,ll])=>L.marker(ll,{icon:L.divIcon({className:'cap-icon',iconSize:[12,12]}),zIndexOffset:-100}).bindTooltip('★ '+nm,{direction:'right',offset:[8,0]}).addTo(map));
   LOCS.forEach(Lc=>{
-    const m = L.circleMarker(Lc.ll,{radius:8,color:'#ffffff',weight:2,fillColor:colorOf(Lc.r),fillOpacity:.95})
-      .bindPopup(popupHTML(Lc),{maxWidth:290,minWidth:260});
+    const m = L.circleMarker(Lc.ll,{radius:8,color:'#ffffff',weight:2,fillColor:colorOf(Lc.r),fillOpacity:.95});
+    m.bindPopup(()=>{ if(!m._pop){ const d=document.createElement('div'); d.innerHTML=popupHTML(Lc); m._pop=d; } return m._pop; },{maxWidth:290,minWidth:260});
     m.bindTooltip(Lc.n,{direction:'top',offset:[0,-6]});
     m._loc = Lc; markers.push(m);
   });
-  map.on('popupopen',e=>{ const el=e.popup.getElement(); if(el) loadPhotos(el).then(()=>{ setTimeout(()=>e.popup.update(),50); }); });
+  map.on('popupopen',e=>{ const el=e.popup.getElement(); if(!el) return; loadPhotos(el).then(()=>{ if(e.popup.isOpen()) e.popup.update(); el.querySelectorAll('img').forEach(img=>img.addEventListener('load',()=>{ if(e.popup.isOpen()) e.popup.update(); },{once:true})); }); });
   map.on('zoomend',applyMode);
   renderMap(); applyMode();
 }
